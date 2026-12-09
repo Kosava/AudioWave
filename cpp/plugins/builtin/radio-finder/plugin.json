@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "radio-finder",
+  "name": "Internet Radio Finder",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Search more than 50,000 internet radio stations from the free Radio Browser directory (radio-browser.info) by name, country, genre and format. Play them, add them to a playlist and keep your favorites. Find it in Plugins → Radio Finder (Ctrl+Shift+R).",
+  "author": "AudioWave",
+  "homepage": "https://www.radio-browser.info",
+  "permissions": [
+    "playback",
+    "playlists",
+    "network"
+  ],
+  "enabled_by_default": true
+}

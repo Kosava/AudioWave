@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "nord",
+  "name": "Nord",
+  "dark": true,
+  "radius": 6,
+  "colors": {
+    "window": "#2e3440",
+    "surface": "#2b303b",
+    "surface_alt": "#2f3541",
+    "raised": "#3b4252",
+    "border": "#4c566a",
+    "text": "#eceff4",
+    "text_muted": "#aeb6c6",
+    "accent": "#88c0d0",
+    "selection": "#4c566a",
+    "selection_text": "#eceff4",
+    "error": "#d08085",
+    "warning": "#ebcb8b",
+    "success": "#a3be8c"
+  }
+}

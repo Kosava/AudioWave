@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "dragon-fire",
+  "name": "Dragon Fire",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#1a0f00",
+    "surface": "#231300",
+    "surface_alt": "#291600",
+    "raised": "#3b1d00",
+    "border": "#723300",
+    "text": "#ffcc99",
+    "text_muted": "#cda250",
+    "accent": "#ff6a00",
+    "selection": "#7b3600",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#ffd700",
+    "player_top": "#c25100",
+    "player_bottom": "#857000",
+    "player_text": "#ffffff",
+    "groove": "#533212",
+    "scrollbar": "#7b3600",
+    "scrollbar_hover": "#b24c00",
+    "playing": "#ff3300"
+  }
+}

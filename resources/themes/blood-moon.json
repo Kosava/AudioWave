@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "blood-moon",
+  "name": "Blood Moon",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#1a0000",
+    "surface": "#230000",
+    "surface_alt": "#290000",
+    "raised": "#3b0000",
+    "border": "#720000",
+    "text": "#ffcccc",
+    "text_muted": "#d56262",
+    "accent": "#ff0000",
+    "selection": "#7b0000",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#8b0000",
+    "player_top": "#eb0000",
+    "player_bottom": "#8b0000",
+    "player_text": "#ffffff",
+    "groove": "#581f1f",
+    "scrollbar": "#7b0000",
+    "scrollbar_hover": "#b20000",
+    "playing": "#ff9900"
+  }
+}

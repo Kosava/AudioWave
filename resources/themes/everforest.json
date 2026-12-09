@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "everforest",
+  "name": "Everforest",
+  "dark": true,
+  "radius": 6,
+  "colors": {
+    "window": "#2d353b",
+    "surface": "#272e33",
+    "surface_alt": "#2b3338",
+    "raised": "#343f44",
+    "border": "#475258",
+    "text": "#d3c6aa",
+    "text_muted": "#a3ab9c",
+    "accent": "#a7c080",
+    "selection": "#4e5c48",
+    "selection_text": "#e6dcc4",
+    "error": "#e67e80",
+    "warning": "#dbbc7f",
+    "success": "#83c092"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "turquoise-tidal",
+  "name": "Turquoise Tidal",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#d7fcf4",
+    "surface": "#f9fefd",
+    "surface_alt": "#e5fdf8",
+    "raised": "#bdf6eb",
+    "border": "#84d6ca",
+    "text": "#134e4a",
+    "text_muted": "#21737b",
+    "accent": "#0a786e",
+    "selection": "#c0dedb",
+    "selection_text": "#134e4a",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#14b8a6",
+    "player_top": "#0e8174",
+    "player_bottom": "#047f94",
+    "player_text": "#ffffff",
+    "groove": "#9dd6cc",
+    "scrollbar": "#99c8c4",
+    "scrollbar_hover": "#5ea7a0"
+  }
+}

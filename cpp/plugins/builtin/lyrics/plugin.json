@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "id": "lyrics",
+  "name": "Lyrics",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Shows the lyrics of the playing song in a side panel. Synced lyrics follow the music line by line, and clicking a line jumps there. Uses a .lrc or .txt file next to the song first, then the free LRCLIB database (lrclib.net). Find it in Plugins → Lyrics (Ctrl+Shift+L).",
+  "author": "AudioWave",
+  "homepage": "https://lrclib.net",
+  "permissions": [
+    "playback",
+    "network",
+    "filesystem"
+  ],
+  "enabled_by_default": true
+}

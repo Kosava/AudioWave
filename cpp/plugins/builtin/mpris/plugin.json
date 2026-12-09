@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "mpris",
+  "name": "Desktop Media Controls (MPRIS)",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Lets your desktop control AudioWave: media keys work even when the window is not active, and the KDE/GNOME media widgets, lock screen, playerctl and Bluetooth headsets show the current track and its controls. Uses the standard MPRIS D-Bus interface.",
+  "author": "AudioWave",
+  "homepage": "https://specifications.freedesktop.org/mpris-spec/latest/",
+  "permissions": [
+    "playback"
+  ],
+  "enabled_by_default": true
+}

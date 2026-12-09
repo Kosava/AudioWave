@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "amoled-black",
+  "name": "AMOLED Black",
+  "dark": true,
+  "radius": 4,
+  "colors": {
+    "window": "#000000",
+    "surface": "#000000",
+    "surface_alt": "#0b0b0b",
+    "raised": "#0c0c0c",
+    "border": "#222222",
+    "text": "#f2f2f2",
+    "text_muted": "#a3a3a3",
+    "accent": "#3ddc97",
+    "selection": "#1d3b2e",
+    "selection_text": "#ffffff",
+    "error": "#ff5f6d",
+    "warning": "#ffc247",
+    "success": "#3ddc97",
+    "groove": "#2c2c2c"
+  }
+}

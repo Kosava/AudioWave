@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "mint-fresh",
+  "name": "Mint Fresh",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#dafbea",
+    "surface": "#f9fefb",
+    "surface_alt": "#e7fcf1",
+    "raised": "#c9f8e1",
+    "border": "#a4e4c8",
+    "text": "#064e3b",
+    "text_muted": "#20775d",
+    "accent": "#0b7e58",
+    "selection": "#c0dfd4",
+    "selection_text": "#064e3b",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#6ee7b7",
+    "player_top": "#6ee7b7",
+    "player_bottom": "#34d399",
+    "player_text": "#064e3b",
+    "groove": "#a6d9c3",
+    "scrollbar": "#9acbba",
+    "scrollbar_hover": "#5eab91"
+  }
+}

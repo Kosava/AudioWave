@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "violet-storm",
+  "name": "Violet Storm",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#f5ecff",
+    "surface": "#fdfbff",
+    "surface_alt": "#f8f2ff",
+    "raised": "#ebddfe",
+    "border": "#c3aced",
+    "text": "#581c87",
+    "text_muted": "#8640c2",
+    "accent": "#7c3aed",
+    "selection": "#decdfb",
+    "selection_text": "#581c87",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#8b5cf6",
+    "player_top": "#8356e7",
+    "player_bottom": "#974cde",
+    "player_text": "#ffffff",
+    "groove": "#d2bcea",
+    "scrollbar": "#c9aef8",
+    "scrollbar_hover": "#a97ef3"
+  }
+}

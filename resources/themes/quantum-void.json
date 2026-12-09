@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "quantum-void",
+  "name": "Quantum Void",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#000514",
+    "surface": "#000919",
+    "surface_alt": "#000c1c",
+    "raised": "#001d26",
+    "border": "#005c41",
+    "text": "#88ffcc",
+    "text_muted": "#00a06e",
+    "accent": "#00ff88",
+    "selection": "#006b45",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#0088ff",
+    "player_top": "#008547",
+    "player_bottom": "#0072d6",
+    "player_text": "#ffffff",
+    "groove": "#10383a",
+    "scrollbar": "#006b45",
+    "scrollbar_hover": "#00a961",
+    "playing": "#ff44aa"
+  }
+}

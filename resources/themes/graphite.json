@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "graphite",
+  "name": "Graphite",
+  "dark": true,
+  "radius": 4,
+  "colors": {
+    "window": "#1e1f22",
+    "surface": "#232428",
+    "surface_alt": "#27282c",
+    "raised": "#2b2d31",
+    "border": "#3a3c41",
+    "text": "#e3e3e6",
+    "text_muted": "#a0a3aa",
+    "accent": "#8fb3f2",
+    "selection": "#3d4a60",
+    "selection_text": "#ffffff",
+    "error": "#f08080",
+    "warning": "#e2b36a",
+    "success": "#7ccf96"
+  }
+}

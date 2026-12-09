@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "arctic-light",
+  "name": "Arctic Light",
+  "dark": false,
+  "radius": 6,
+  "colors": {
+    "window": "#eef2f7",
+    "surface": "#ffffff",
+    "surface_alt": "#f5f8fb",
+    "raised": "#e6ecf3",
+    "border": "#cdd6e1",
+    "text": "#17202b",
+    "text_muted": "#526073",
+    "accent": "#1f66d1",
+    "selection": "#cfe0fb",
+    "selection_text": "#0c1a2e",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47"
+  }
+}

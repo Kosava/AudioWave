@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "galactic-core",
+  "name": "Galactic Core",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#0a0a1a",
+    "surface": "#101021",
+    "surface_alt": "#141426",
+    "raised": "#1f1936",
+    "border": "#3d1e66",
+    "text": "#e6e6ff",
+    "text_muted": "#89abb9",
+    "accent": "#00ced1",
+    "selection": "#0a5c67",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#8a2be2",
+    "player_top": "#8a2be2",
+    "player_bottom": "#008082",
+    "player_text": "#ffffff",
+    "groove": "#37324e",
+    "scrollbar": "#0a5c67",
+    "scrollbar_hover": "#068c93",
+    "playing": "#ff00ff"
+  }
+}

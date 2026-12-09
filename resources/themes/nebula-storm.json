@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "nebula-storm",
+  "name": "Nebula Storm",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#0a0522",
+    "surface": "#10072e",
+    "surface_alt": "#140936",
+    "raised": "#200e48",
+    "border": "#432072",
+    "text": "#d8c3ff",
+    "text_muted": "#b186ce",
+    "accent": "#a760e0",
+    "selection": "#4c2b75",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#560bad",
+    "player_top": "#9a4cd9",
+    "player_bottom": "#560bad",
+    "player_text": "#ffffff",
+    "groove": "#3a2762",
+    "scrollbar": "#4c2b75",
+    "scrollbar_hover": "#7241a2",
+    "playing": "#00f5d4"
+  }
+}

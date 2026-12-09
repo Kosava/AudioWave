@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "sleep-timer",
+  "name": "Sleep Timer",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Stops or pauses playback after a chosen time, gently fading the volume out first. Find it in Plugins → Sleep Timer.",
+  "author": "AudioWave",
+  "permissions": [
+    "playback"
+  ],
+  "enabled_by_default": true
+}
