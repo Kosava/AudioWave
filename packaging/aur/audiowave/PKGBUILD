@@ -17,7 +17,7 @@ optdepends=('pipewire-pulse: sound output through PipeWire (any PulseAudio, ALSA
             'dunst: desktop notifications on window managers without a notification service')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
 # For a new tag: `updpkgsums && makepkg --printsrcinfo > .SRCINFO`
-sha256sums=('SKIP')
+sha256sums=('647f4bbb53f13d51a3cd38646a6dfa9f8096fa48cdf4a0371049af55afda544c')
 
 _dir() { echo "$srcdir"/[Aa]udio[Ww]ave-"$pkgver"; }   # GitHub names it AudioWave-<version>
 
