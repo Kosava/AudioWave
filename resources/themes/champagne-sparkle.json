@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "champagne-sparkle",
+  "name": "Champagne Sparkle",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#fffae6",
+    "surface": "#fffff9",
+    "surface_alt": "#fffcee",
+    "raised": "#fff5d7",
+    "border": "#f0dcab",
+    "text": "#5d4037",
+    "text_muted": "#816856",
+    "accent": "#876f23",
+    "selection": "#e2dcc6",
+    "selection_text": "#5d4037",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#ffd166",
+    "player_top": "#ffd166",
+    "player_bottom": "#ffb347",
+    "player_text": "#5d4037",
+    "groove": "#e2d4ba",
+    "scrollbar": "#cfc5a3",
+    "scrollbar_hover": "#b1a16e"
+  }
+}

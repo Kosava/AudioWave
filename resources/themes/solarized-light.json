@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "solarized-light",
+  "name": "Solarized Light",
+  "dark": false,
+  "radius": 4,
+  "colors": {
+    "window": "#eee8d5",
+    "surface": "#fdf6e3",
+    "surface_alt": "#f7f0dc",
+    "raised": "#f5efdc",
+    "border": "#d6cfb8",
+    "text": "#073642",
+    "text_muted": "#52676e",
+    "accent": "#1f78b6",
+    "selection": "#c9dce6",
+    "selection_text": "#002b36",
+    "error": "#dc322f",
+    "warning": "#a67c00",
+    "success": "#859900"
+  }
+}

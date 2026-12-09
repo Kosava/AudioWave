@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "sunset-glow",
+  "name": "Sunset Glow",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#ffedde",
+    "surface": "#fffdf9",
+    "surface_alt": "#fff4e9",
+    "raised": "#ffdec9",
+    "border": "#f0b195",
+    "text": "#5a3e1b",
+    "text_muted": "#815d38",
+    "accent": "#c4313b",
+    "selection": "#f1cccb",
+    "selection_text": "#5a3e1b",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#ff6b35",
+    "player_top": "#c25128",
+    "player_bottom": "#9e671d",
+    "player_text": "#ffffff",
+    "groove": "#e0c0a8",
+    "scrollbar": "#e7abad",
+    "scrollbar_hover": "#d9787e"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "solarized-dark",
+  "name": "Solarized Dark",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#002b36",
+    "surface": "#022f3a",
+    "surface_alt": "#04323d",
+    "raised": "#083949",
+    "border": "#10506f",
+    "text": "#9facae",
+    "text_muted": "#92a1a3",
+    "accent": "#51a2db",
+    "selection": "#225d7a",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#2aa198",
+    "player_top": "#217ab9",
+    "player_bottom": "#22817a",
+    "player_text": "#ffffff",
+    "groove": "#224d5a",
+    "scrollbar": "#225d7a",
+    "scrollbar_hover": "#357aa3"
+  }
+}

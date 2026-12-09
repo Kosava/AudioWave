@@ -1,68 +1,10 @@
-############################
-# Python
-############################
-__pycache__/
-*.py[cod]
-*.pyo
-*.pyd
-
-############################
-# Virtual environments
-############################
-.venv/
-venv/
-env/
-ENV/
-
-############################
-# Build / packaging
-############################
+# Gradnja (Linux i Windows)
 build/
+build-*/
 dist/
-*.egg-info/
-*.spec
-*.deb
-*.rpm
-*.AppImage
-
-############################
-# Temporary / backup files
-############################
-*.tmp
-*.temp
-*.swp
-*.swo
-*.bak
-*~
-*.orig
-
-############################
-# Logs
-############################
-*.log
-
-############################
-# OS junk
-############################
-.DS_Store
-Thumbs.db
-
-############################
-# Editors / IDEs
-############################
-.vscode/
-.idea/
-*.kate-swp
-*.sublime-workspace
-*.sublime-project
-
-############################
-# Runtime / cache
-############################
-.cache/
-cache/
-
-############################
-# Configs (local only)
-############################
-config.json
+build-windows.log
+# Arch paket
+packaging/arch/*.tar.gz
+packaging/arch/src/
+packaging/arch/pkg/
+*.pkg.tar.zst

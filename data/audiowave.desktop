@@ -1,0 +1,33 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=AudioWave
+GenericName=Audio Player
+Comment=Play music and internet radio with tabbed playlists
+Exec=audiowave %U
+TryExec=audiowave
+Icon=audiowave
+Terminal=false
+Categories=AudioVideo;Audio;Player;Qt;
+Keywords=music;audio;player;playlist;radio;mp3;flac;winamp;
+MimeType=audio/mpeg;audio/mp3;audio/flac;audio/x-flac;audio/ogg;audio/x-vorbis+ogg;audio/opus;audio/mp4;audio/aac;audio/x-m4a;audio/wav;audio/x-wav;audio/x-ape;audio/x-wavpack;audio/x-ms-wma;audio/x-mpegurl;audio/mpegurl;audio/x-scpls;
+StartupNotify=true
+StartupWMClass=audiowave
+SingleMainWindow=true
+Actions=PlayPause;Next;Previous;Stop;
+
+[Desktop Action PlayPause]
+Name=Play/Pause
+Exec=audiowave --play-pause
+
+[Desktop Action Next]
+Name=Next Track
+Exec=audiowave --next
+
+[Desktop Action Previous]
+Name=Previous Track
+Exec=audiowave --previous
+
+[Desktop Action Stop]
+Name=Stop
+Exec=audiowave --stop

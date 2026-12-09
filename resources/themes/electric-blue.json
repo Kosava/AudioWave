@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "electric-blue",
+  "name": "Electric Blue",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#e1eefe",
+    "surface": "#f9fdff",
+    "surface_alt": "#ecf4ff",
+    "raised": "#cbe4fc",
+    "border": "#8ac5e8",
+    "text": "#075985",
+    "text_muted": "#126992",
+    "accent": "#026aa1",
+    "selection": "#bedae8",
+    "selection_text": "#075985",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#0ea5e9",
+    "player_top": "#0a7aac",
+    "player_bottom": "#047f94",
+    "player_text": "#ffffff",
+    "groove": "#a4c8e4",
+    "scrollbar": "#96c2d9",
+    "scrollbar_hover": "#589dc2"
+  }
+}

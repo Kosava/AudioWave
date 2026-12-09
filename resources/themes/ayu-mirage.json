@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "ayu-mirage",
+  "name": "Ayu Mirage",
+  "dark": true,
+  "radius": 6,
+  "colors": {
+    "window": "#1f2430",
+    "surface": "#242936",
+    "surface_alt": "#272d3b",
+    "raised": "#2a3040",
+    "border": "#3a4152",
+    "text": "#cccac2",
+    "text_muted": "#9ba1ac",
+    "accent": "#ffcc66",
+    "selection": "#3a4a63",
+    "selection_text": "#f3f1ea",
+    "error": "#ff6666",
+    "warning": "#ffa659",
+    "success": "#87d96c"
+  }
+}

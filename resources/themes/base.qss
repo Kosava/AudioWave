@@ -1,0 +1,275 @@
+/* src/audiowave/resources/themes/base.qss
+ * Zajednički stilovi svih tema. Oznaka $$ + {naziv tokena} se zamenjuje bojom teme (gui/themes/theme.py),
+ * a $$ + {icon_naziv} putanjom do ikone generisane u bojama teme.
+ * Redovi plejliste namerno nemaju ::item pravila: boje dolaze iz palete, pa crtanje
+ * velikih lista ostaje brzo.
+ * Gradijenti (plejer, progress bar, klizač) koriste tokene player_top, player_bottom i accent_alt;
+ * tema koja ih ne zada dobija ravne boje (raised, accent).
+ */
+
+QMainWindow, QDialog { background: ${window}; }
+QMainWindow::separator { background: ${border}; width: 1px; height: 1px; }
+
+QToolTip, QLabel#seekTimeBubble {
+    background: ${tooltip}; color: ${text};
+    border: 1px solid ${border}; border-radius: ${radius_small}px; padding: 4px 6px;
+}
+
+/* ---- naslovna traka (bez okvira radne površine) ---------------------------- */
+
+QToolBar#titleBarHost { background: ${window}; border: none; padding: 0; margin: 0; spacing: 0; }
+#titleBar { background: ${window}; border: none; border-bottom: 1px solid ${border}; }
+#titleBarCaption { background: transparent; }
+#titleBarMenuRow { background: ${window}; }
+#titleBar QMenuBar { background: transparent; }
+#titleBarTitle { color: ${text_muted}; }
+#titleBar QToolButton {
+    background: transparent; border: none; border-radius: ${radius_small}px; padding: 0;
+}
+#titleBar QToolButton:hover { background: ${hover}; }
+#titleBar QToolButton:pressed { background: ${pressed}; }
+
+/* Classic („kao Linux WM“): red sa naslovom u gradijentu teme dok je prozor aktivan, mirno kad nije. */
+#titleBarCaption[classic="true"][active="true"] {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 ${player_top}, stop:1 ${player_bottom});
+}
+#titleBarCaption[classic="true"][active="false"] { background: ${surface}; }
+/* Red sa menijima (Alt ili „Always Show Menu Bar“): tanka linija odvaja ga od trake. */
+#titleBarMenuRow[classic="true"] { border-top: 1px solid ${border}; }
+#titleBarCaption[classic="true"][active="true"] #titleBarTitle { color: ${player_text}; }
+#titleBarCaption[classic="true"][active="false"] #titleBarTitle { color: ${text_muted}; }
+#titleBarCaption[classic="true"][active="true"] QToolButton:hover { background: ${player_text@20}; }
+#titleBarCaption[classic="true"][active="true"] QToolButton:pressed { background: ${player_text@32}; }
+
+#titleBarLogo:hover { background: ${hover}; border-radius: 4px; }
+#titleBarCaption[classic="true"][active="true"] #titleBarLogo:hover { background: ${player_text@20}; }
+#titleBar QToolButton#titleBarClose:hover { background: #e81123; }
+#titleBar QToolButton#titleBarClose:pressed { background: #c50f1f; }
+
+/* ---- plejer ---------------------------------------------------------------
+ * Dijagonalni gradijent teme (kao u PyQt6 verziji); tekst, ikone i dugmad su u boji player_text,
+ * pa su čitljivi i na jakim bojama. Teme bez gradijenta imaju ravan plejer (raised).
+ */
+
+#playerBar {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1,
+        stop:0 ${player_top}, stop:0.35 ${player_bottom}, stop:0.7 ${player_top}, stop:1 ${player_bottom});
+    border: none; border-bottom: 1px solid ${border};
+}
+#playerBar QLabel { background: transparent; color: ${player_text}; }
+#playerBar QLabel#trackTitle { color: ${title}; }
+#playerBar QLabel#trackSubtitle { color: ${player_text@80}; }
+#playerBar QLabel#timeLabel, #playerBar QLabel#totalLabel { color: ${player_text@80}; }
+#coverArt { border-radius: ${radius_small}px; background: ${player_text@12}; }
+
+/* Okrugla, providna dugmad (ivice i pozadina u boji teksta plejera). */
+#playerBar QToolButton {
+    background: ${player_text@10}; border: 1px solid ${player_text@24}; border-radius: 20px; padding: 0;
+}
+#playerBar QToolButton:hover { background: ${player_text@22}; border-color: ${player_text@45}; }
+#playerBar QToolButton:pressed { background: ${player_text@32}; }
+#playerBar QToolButton:checked { background: ${player_text@30}; border-color: ${player_text@85}; }
+#playerBar QToolButton:disabled { background: ${player_text@5}; border-color: ${player_text@12}; }
+#playerBar QToolButton#shuffleButton, #playerBar QToolButton#repeatButton { border-radius: 17px; }
+#playerBar QToolButton#muteButton { border-radius: 16px; }
+/* Play: veliko dugme u gradijentu naglaska. */
+#playerBar QToolButton#playButton {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:1, stop:0 ${accent_alt}, stop:1 ${accent});
+    border: 2px solid ${player_text@75}; border-radius: 28px;
+}
+#playerBar QToolButton#playButton:hover { border-color: ${player_text}; }
+#playerBar QToolButton#playButton:pressed { border-width: 3px; }
+#playerBar QToolButton#playButton:disabled { background: ${player_text@14}; border-color: ${player_text@25}; }
+#playerBar QLabel#volumeLabel {
+    color: ${player_text}; background: ${player_text@12}; border: 1px solid ${player_text@22};
+    border-radius: 6px; padding: 2px 4px;
+}
+
+QSlider::groove:horizontal { height: 6px; background: ${groove}; border-radius: 3px; }
+QSlider::sub-page:horizontal {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 ${accent_alt}, stop:1 ${accent});
+    border-radius: 3px;
+}
+QSlider::add-page:horizontal { background: ${groove}; border-radius: 3px; }
+QSlider::handle:horizontal {
+    background: ${accent}; border: 2px solid ${text};
+    width: 10px; height: 10px; margin: -4px 0; border-radius: 7px;
+}
+QSlider::handle:horizontal:hover { background: ${text}; border-color: ${accent}; }
+QSlider::sub-page:horizontal:disabled { background: ${groove}; }
+QSlider::handle:horizontal:disabled { background: transparent; border-color: transparent; }
+
+/* ---- tabovi plejlista ----------------------------------------------------- */
+
+QTabBar#playlistTabs { background: transparent; }
+QTabBar#playlistTabs::tab {
+    background: transparent; color: ${text_muted};
+    border: none; border-bottom: 2px solid transparent;
+    border-top-left-radius: ${radius_small}px; border-top-right-radius: ${radius_small}px;
+    padding: 6px 8px 5px 12px; margin-right: 2px; min-width: 60px;
+}
+QTabBar#playlistTabs::tab:hover { background: ${hover}; color: ${text}; }
+QTabBar#playlistTabs::tab:selected { background: ${surface}; color: ${text}; border-bottom-color: ${accent}; }
+QTabBar::close-button { image: url("${icon_close}"); subcontrol-position: right; margin: 2px; }
+QTabBar::close-button:hover { image: url("${icon_close_hover}"); background: ${pressed}; border-radius: 3px; }
+QTabBar QToolButton { background: ${window}; border: none; }
+QTabBar::scroller { width: 22px; }
+QTabBar QToolButton::left-arrow { image: url("${icon_chevron_left}"); }
+QTabBar QToolButton::right-arrow { image: url("${icon_chevron_right}"); }
+QToolButton#newPlaylistButton { border: none; border-radius: ${radius_small}px; padding: 4px; }
+QToolButton#newPlaylistButton:hover { background: ${hover}; }
+QToolButton#newPlaylistButton:pressed { background: ${pressed}; }
+QLineEdit#tabRenameEditor { padding: 1px 4px; }
+
+/* ---- liste ---------------------------------------------------------------- */
+
+QAbstractItemView {
+    background: ${surface}; alternate-background-color: ${surface_alt}; color: ${text};
+    selection-background-color: ${selection}; selection-color: ${selection_text};
+    border: none; outline: 0;
+}
+QTableView#playlistView { border-top: 1px solid ${border}; }
+
+QHeaderView { background: ${raised}; border: none; }
+QHeaderView::section {
+    background: ${raised}; color: ${text_muted};
+    border: none; border-right: 1px solid ${border}; border-bottom: 1px solid ${border};
+    padding: 4px 8px;
+}
+QHeaderView::section:hover { background: ${hover}; color: ${text}; }
+QHeaderView::down-arrow { image: url("${icon_chevron_down}"); width: 10px; height: 10px; }
+QHeaderView::up-arrow { image: url("${icon_chevron_up}"); width: 10px; height: 10px; }
+
+QScrollBar:vertical { background: ${surface}; width: 12px; margin: 0; border: none; }
+QScrollBar:horizontal { background: ${surface}; height: 12px; margin: 0; border: none; }
+QScrollBar::handle:vertical { background: ${scrollbar}; min-height: 32px; border-radius: 4px; margin: 2px 3px; }
+QScrollBar::handle:horizontal { background: ${scrollbar}; min-width: 32px; border-radius: 4px; margin: 3px 2px; }
+QScrollBar::handle:hover { background: ${scrollbar_hover}; }
+QScrollBar::add-line, QScrollBar::sub-line { width: 0; height: 0; border: none; background: none; }
+QScrollBar::add-page, QScrollBar::sub-page { background: none; }
+QAbstractScrollArea::corner { background: ${surface}; border: none; }
+
+/* ---- pretraga i polja za unos --------------------------------------------- */
+
+#playlistSearch { background: ${window}; border: none; border-top: 1px solid ${border}; }
+#searchCount { color: ${text_muted}; }
+
+QLineEdit, QSpinBox, QPlainTextEdit, QTextEdit {
+    background: ${surface}; color: ${text};
+    border: 1px solid ${border}; border-radius: ${radius_small}px; padding: 3px 6px;
+    selection-background-color: ${selection}; selection-color: ${selection_text};
+}
+QLineEdit:focus, QSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus { border-color: ${accent}; }
+QLineEdit:disabled { color: ${text_disabled}; }
+
+QComboBox {
+    background: ${raised}; color: ${text};
+    border: 1px solid ${border}; border-radius: ${radius_small}px; padding: 3px 8px; min-height: 18px;
+}
+QComboBox:hover { background: ${hover}; }
+QComboBox:focus, QComboBox:on { border-color: ${accent}; }
+QComboBox::drop-down { border: none; width: 20px; subcontrol-position: center right; }
+QComboBox::down-arrow { image: url("${icon_chevron_down}"); width: 10px; height: 10px; }
+QComboBox QAbstractItemView {
+    background: ${raised}; border: 1px solid ${border}; padding: 2px;
+    selection-background-color: ${selection}; selection-color: ${selection_text};
+}
+
+/* ---- dugmad u dijalozima i panelima --------------------------------------- */
+
+QPushButton {
+    background: ${raised}; color: ${text};
+    border: 1px solid ${border}; border-radius: ${radius_small}px; padding: 5px 14px; min-width: 64px;
+}
+QPushButton:hover { background: ${hover}; }
+QPushButton:pressed { background: ${pressed}; }
+QPushButton:default { background: ${accent_soft}; border-color: ${accent}; }
+QPushButton:focus { border-color: ${accent}; }
+QPushButton:disabled { color: ${text_disabled}; background: ${window}; border-color: ${border}; }
+
+QDialogButtonBox QPushButton { min-width: 80px; }
+
+QCheckBox, QRadioButton { color: ${text}; spacing: 6px; }
+QCheckBox:disabled, QRadioButton:disabled { color: ${text_disabled}; }
+QCheckBox::indicator {
+    width: 14px; height: 14px; border: 1px solid ${text_muted}; border-radius: 3px; background: ${surface};
+}
+QCheckBox::indicator:hover { border-color: ${accent}; }
+QCheckBox::indicator:checked { background: ${accent_soft}; border-color: ${accent}; image: url("${icon_check}"); }
+QCheckBox::indicator:disabled { border-color: ${text_disabled}; background: ${window}; }
+
+/* Liste sa kvačicama: Plugin Manager i kolone u Preferences (plejlista namerno nema ::item pravila). */
+QListWidget#pluginList::item, QListWidget#columnList::item { padding: 5px 6px; }
+QListWidget#pluginList::indicator, QListWidget#columnList::indicator {
+    width: 14px; height: 14px; border: 1px solid ${text_muted}; border-radius: 3px; background: ${surface};
+}
+QListWidget#pluginList::indicator:checked, QListWidget#columnList::indicator:checked {
+    background: ${accent_soft}; border-color: ${accent}; image: url("${icon_check}");
+}
+QListWidget#pluginList::indicator:disabled, QListWidget#columnList::indicator:disabled {
+    border-color: ${text_disabled}; background: ${window};
+}
+QListWidget#pluginList::indicator:checked:disabled, QListWidget#columnList::indicator:checked:disabled {
+    border-color: ${text_disabled}; background: ${window}; image: url("${icon_check}");
+}
+
+/* Stranice u Preferences */
+QListWidget#preferencesPages::item { padding: 7px 10px; border-radius: ${radius_small}px; }
+QListWidget#preferencesPages::item:selected { background: ${selection}; color: ${selection_text}; }
+QListWidget#preferencesPages::item:hover:!selected { background: ${hover}; }
+
+/* ---- meniji --------------------------------------------------------------- */
+
+QMenuBar { background: ${window}; color: ${text}; border: none; }
+QMenuBar::item { background: transparent; padding: 4px 10px; border-radius: ${radius_small}px; }
+QMenuBar::item:selected { background: ${hover}; }
+QMenuBar::item:pressed { background: ${pressed}; }
+
+QMenu {
+    background: ${raised}; color: ${text};
+    border: 1px solid ${border}; border-radius: ${radius_small}px; padding: 4px;
+}
+QMenu::item { padding: 5px 24px 5px 26px; border-radius: ${radius_small}px; background: transparent; }
+QMenu::item:selected { background: ${selection}; color: ${selection_text}; }
+QMenu::item:disabled { color: ${text_disabled}; background: transparent; }
+QMenu::separator { height: 1px; background: ${border}; margin: 4px 8px; }
+QMenu::icon { padding-left: 6px; }
+QMenu::indicator { width: 14px; height: 14px; padding-left: 6px; }
+QMenu::indicator:non-exclusive:checked { image: url("${icon_check}"); }
+QMenu::indicator:non-exclusive:checked:selected { image: url("${icon_check_selected}"); }
+QMenu::indicator:exclusive:checked { image: url("${icon_dot}"); }
+QMenu::indicator:exclusive:checked:selected { image: url("${icon_dot_selected}"); }
+QMenu::right-arrow { image: url("${icon_chevron_right}"); width: 10px; height: 10px; padding-right: 6px; }
+QMenu::right-arrow:selected { image: url("${icon_chevron_right_selected}"); }
+
+/* ---- panel Up Next -------------------------------------------------------- */
+
+QDockWidget { color: ${text}; titlebar-close-icon: url("${icon_close}"); titlebar-normal-icon: url("${icon_float}"); }
+QDockWidget::title {
+    background: ${raised}; padding: 6px 8px; text-align: left;
+    border-bottom: 1px solid ${border};
+}
+QDockWidget::close-button, QDockWidget::float-button {
+    border: none; background: transparent; border-radius: 3px; padding: 1px;
+}
+QDockWidget::close-button:hover, QDockWidget::float-button:hover { background: ${hover}; }
+QListWidget#upNextList { border: 1px solid ${border}; border-radius: ${radius_small}px; }
+
+/* ---- statusna traka ------------------------------------------------------- */
+
+QStatusBar { background: ${window}; color: ${text_muted}; border-top: 1px solid ${border}; }
+QStatusBar::item { border: none; }
+QStatusBar QLabel { color: ${text_muted}; padding: 0 4px; }
+
+/* ---- ostalo --------------------------------------------------------------- */
+
+QProgressBar {
+    background: ${groove}; border: none; border-radius: 3px; color: ${text}; text-align: center; max-height: 6px;
+}
+QProgressBar::chunk {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 ${accent_alt}, stop:1 ${accent});
+    border-radius: 3px;
+}
+QSplitter::handle { background: ${border}; }
+QGroupBox { border: 1px solid ${border}; border-radius: ${radius_small}px; margin-top: 12px; padding-top: 6px; }
+QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; color: ${text_muted}; }

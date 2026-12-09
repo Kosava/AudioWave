@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "now-playing-file",
+  "name": "Now Playing to File",
+  "version": "2.0.0",
+  "api": 2,
+  "entry": "now-playing-file.so",
+  "description": "Writes “Artist — Title” of the playing track to a text file, e.g. for an OBS text source.",
+  "author": "AudioWave (example)",
+  "permissions": ["playback"]
+}

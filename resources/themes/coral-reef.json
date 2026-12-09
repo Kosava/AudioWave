@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "coral-reef",
+  "name": "Coral Reef",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#ffe8ea",
+    "surface": "#fff9fa",
+    "surface_alt": "#fff0f1",
+    "raised": "#ffdbde",
+    "border": "#efb1b8",
+    "text": "#881337",
+    "text_muted": "#b82e51",
+    "accent": "#bb3048",
+    "selection": "#efc9cf",
+    "selection_text": "#881337",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#fb7185",
+    "player_top": "#fc99a7",
+    "player_bottom": "#fbbf24",
+    "player_text": "#881337",
+    "groove": "#ebb9c2",
+    "scrollbar": "#e4a9b3",
+    "scrollbar_hover": "#d37686"
+  }
+}

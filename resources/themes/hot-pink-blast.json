@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "hot-pink-blast",
+  "name": "Hot Pink Blast",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#fceaf4",
+    "surface": "#fefafc",
+    "surface_alt": "#fdf1f8",
+    "raised": "#fbdaec",
+    "border": "#e7a4c7",
+    "text": "#831843",
+    "text_muted": "#b33058",
+    "accent": "#ba2165",
+    "selection": "#eec6d8",
+    "selection_text": "#831843",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#ec4899",
+    "player_top": "#cb3e84",
+    "player_bottom": "#d73753",
+    "player_text": "#ffffff",
+    "groove": "#e5b7ce",
+    "scrollbar": "#e3a3c0",
+    "scrollbar_hover": "#d26d9a"
+  }
+}

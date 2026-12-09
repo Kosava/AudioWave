@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "dark-modern",
+  "name": "Dark Modern",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#0f172a",
+    "surface": "#141d30",
+    "surface_alt": "#182234",
+    "raised": "#202b43",
+    "border": "#344272",
+    "text": "#e2e8f0",
+    "text_muted": "#9b9fa7",
+    "accent": "#758bec",
+    "selection": "#3b497b",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#764ba2",
+    "player_top": "#586cc9",
+    "player_bottom": "#764ba2",
+    "player_text": "#ffffff",
+    "groove": "#374258",
+    "scrollbar": "#3b497b",
+    "scrollbar_hover": "#5364aa"
+  }
+}

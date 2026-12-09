@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "notifications",
+  "name": "Desktop Notifications",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Shows a desktop notification with the title and artist when a new track starts. Uses the standard notification service of your desktop (KDE, GNOME, dunst, mako…).",
+  "author": "AudioWave",
+  "permissions": [
+    "playback",
+    "notifications"
+  ],
+  "enabled_by_default": false
+}

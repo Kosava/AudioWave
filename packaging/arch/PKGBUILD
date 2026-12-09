@@ -1,39 +1,48 @@
+# Maintainer: Alen
+#
+# Lokalna izgradnja (iz ovog foldera):
+#   ./make-source.sh        # pravi audiowave-<verzija>.tar.gz iz radnog stabla projekta
+#   makepkg -si             # gradi, pokreće testove i instalira
+# Bez testova: makepkg -si --nocheck
+#
+# AUR paketi (izdanje sa GitHub-a i -git) su u packaging/aur/.
+# Program se ranije zvao AudioWave Next (paket audiowave-next): ovaj paket ga zamenjuje, a
+# podešavanja ostaju u ~/.config/audiowave-next i ostalim audiowave-next folderima.
+
 pkgname=audiowave
-pkgver=0.3.0
+pkgver=0.4.1
 pkgrel=1
-pkgdesc="Modern desktop audio player written in Python"
-arch=('any')
+pkgdesc="Modular desktop audio player inspired by Winamp and AIMP, with tabbed playlists and internet radio"
+arch=('x86_64' 'aarch64')
 url="https://github.com/Kosava/AudioWave"
 license=('MIT')
-depends=(
-  'python'
-  'python-pyqt6'
-  'python-mutagen'
-  'gstreamer'
-  'gst-plugins-base'
-  'gst-plugins-good'
-)
+provides=('audiowave-next')
+conflicts=('audiowave-next')
+replaces=('audiowave-next')
+depends=('gcc-libs' 'glibc' 'qt6-base' 'qt6-svg' 'ffmpeg' 'taglib' 'sqlite' 'libxcb' 'hicolor-icon-theme')
+makedepends=('cmake' 'ninja')
+checkdepends=('catch2' 'dbus' 'glib2')
+optdepends=('pipewire-pulse: sound output through PipeWire (any PulseAudio, ALSA or JACK setup also works)'
+            'dunst: desktop notifications on window managers without a notification service')
+source=("$pkgname-$pkgver.tar.gz")
+sha256sums=('SKIP')
 
-source=("git+$url.git")
-md5sums=('SKIP')
+build() {
+  # CMAKE_BUILD_TYPE=None: koriste se CFLAGS/CXXFLAGS/LDFLAGS iz makepkg.conf. Testovi se grade
+  # uvek (ne instaliraju se); testovi engine-a traže Catch2 i preskaču se ako ga nema (--nocheck).
+  cmake -S "$pkgname-$pkgver" -B build -G Ninja \
+    -DCMAKE_BUILD_TYPE=None \
+    -DCMAKE_INSTALL_PREFIX=/usr \
+    -DAUDIOWAVE_BUILD_TESTS=ON
+  cmake --build build
+}
+
+check() {
+  # Bez ekrana i bez zvučne kartice; D-Bus testovi pokreću sopstvenu privremenu magistralu.
+  QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure -j"$(nproc)"
+}
 
 package() {
-    cd "$srcdir/AudioWave"
-
-    # App files
-    install -d "$pkgdir/usr/lib/audiowave"
-    cp -r core ui plugins utils resources audiowave.py main.py requirements.txt \
-        "$pkgdir/usr/lib/audiowave"
-
-    # Launcher
-    install -Dm755 packaging/audiowave \
-        "$pkgdir/usr/bin/audiowave"
-
-    # Desktop entry
-    install -Dm644 packaging/arch/audiowave.desktop \
-        "$pkgdir/usr/share/applications/audiowave.desktop"
-
-    # Icon
-    install -Dm644 resources/icons/audiowave_color.png \
-        "$pkgdir/usr/share/pixmaps/audiowave.png"
+  DESTDIR="$pkgdir" cmake --install build
+  install -Dm644 "$pkgname-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

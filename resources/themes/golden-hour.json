@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "golden-hour",
+  "name": "Golden Hour",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#fef5d2",
+    "surface": "#fffdf7",
+    "surface_alt": "#fff8e1",
+    "raised": "#fdecb8",
+    "border": "#ecc87d",
+    "text": "#78350f",
+    "text_muted": "#975a1b",
+    "accent": "#a65c04",
+    "selection": "#ead6bd",
+    "selection_text": "#78350f",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#f59e0b",
+    "player_top": "#f6aa28",
+    "player_bottom": "#eab308",
+    "player_text": "#78350f",
+    "groove": "#e4c998",
+    "scrollbar": "#dbbd96",
+    "scrollbar_hover": "#c59459"
+  }
+}

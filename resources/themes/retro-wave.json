@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "retro-wave",
+  "name": "Retro Wave",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#1a0033",
+    "surface": "#21043d",
+    "surface_alt": "#250644",
+    "raised": "#360a4f",
+    "border": "#6c125e",
+    "text": "#ff6ec7",
+    "text_muted": "#06bfd2",
+    "accent": "#f7308b",
+    "selection": "#77165c",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#7209b7",
+    "player_top": "#d92175",
+    "player_bottom": "#7209b7",
+    "player_text": "#ffffff",
+    "groove": "#5a1c65",
+    "scrollbar": "#77165c",
+    "scrollbar_hover": "#ac2170"
+  }
+}

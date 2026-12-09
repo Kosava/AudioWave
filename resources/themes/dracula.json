@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "id": "dracula",
+  "name": "Dracula",
+  "dark": true,
+  "radius": 6,
+  "colors": {
+    "window": "#21222c",
+    "surface": "#282a36",
+    "surface_alt": "#2c2e3b",
+    "raised": "#2f3140",
+    "border": "#44475a",
+    "text": "#f8f8f2",
+    "text_muted": "#a9b1d6",
+    "accent": "#bd93f9",
+    "selection": "#44475a",
+    "selection_text": "#f8f8f2",
+    "error": "#ff5555",
+    "warning": "#ffb86c",
+    "success": "#50fa7b",
+    "playing": "#ff79c6"
+  }
+}

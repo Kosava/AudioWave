@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "id": "mini-player",
+  "name": "Mini Player",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "A small capsule-shaped player with the cover, the waveform of the track and the main controls. Open it with View → Mini Player (Ctrl+M); double-click it to go back to the big window.",
+  "author": "AudioWave",
+  "permissions": [
+    "playback"
+  ],
+  "enabled_by_default": true
+}

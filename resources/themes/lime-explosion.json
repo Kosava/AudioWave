@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "lime-explosion",
+  "name": "Lime Explosion",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#effdd3",
+    "surface": "#fcfff5",
+    "surface_alt": "#f5fee2",
+    "raised": "#e4f8bd",
+    "border": "#bcdd84",
+    "text": "#365314",
+    "text_muted": "#507521",
+    "accent": "#4d7e0a",
+    "selection": "#d2e0bd",
+    "selection_text": "#365314",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#84cc16",
+    "player_top": "#527e0e",
+    "player_bottom": "#51820a",
+    "player_text": "#ffffff",
+    "groove": "#c3d99d",
+    "scrollbar": "#b6cb97",
+    "scrollbar_hover": "#8aab5c"
+  }
+}

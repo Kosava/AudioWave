@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "molten-lava",
+  "name": "Molten Lava",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#1a0000",
+    "surface": "#230000",
+    "surface_alt": "#290000",
+    "raised": "#3b0400",
+    "border": "#721600",
+    "text": "#ffcc99",
+    "text_muted": "#cd7750",
+    "accent": "#ff4500",
+    "selection": "#7b1c00",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#ff0000",
+    "player_top": "#d63a00",
+    "player_bottom": "#eb0000",
+    "player_text": "#ffffff",
+    "groove": "#562015",
+    "scrollbar": "#7b1c00",
+    "scrollbar_hover": "#b22d00",
+    "playing": "#ffff00"
+  }
+}

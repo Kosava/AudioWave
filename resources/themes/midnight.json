@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "midnight",
+  "name": "Midnight",
+  "dark": true,
+  "radius": 6,
+  "colors": {
+    "window": "#0f1420",
+    "surface": "#131a29",
+    "surface_alt": "#172033",
+    "raised": "#1a2234",
+    "border": "#283249",
+    "text": "#e4e8f1",
+    "text_muted": "#97a1b8",
+    "accent": "#6b9bff",
+    "selection": "#2b4170",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b"
+  }
+}

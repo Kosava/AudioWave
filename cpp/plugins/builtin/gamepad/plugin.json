@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "gamepad",
+  "name": "Gamepad Control",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Control the player with a game controller such as an Xbox or PlayStation pad: move through the playlist, play, pause, skip, seek and change the volume. Buttons can be changed in the settings. Works with controllers connected by cable or Bluetooth on Linux.",
+  "author": "AudioWave",
+  "permissions": [
+    "playback",
+    "input"
+  ],
+  "enabled_by_default": true
+}

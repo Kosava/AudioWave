@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "id": "theme-creator",
+  "name": "Theme Creator",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "builtin",
+  "description": "Make your own color theme, starting from any existing one. Changes show live in the whole window, and a readability check warns about text that is hard to read and can fix it for you. Saved themes appear in View → Theme. Find it in Plugins → Theme Creator.",
+  "author": "AudioWave",
+  "permissions": [
+    "appearance",
+    "filesystem"
+  ],
+  "enabled_by_default": true
+}

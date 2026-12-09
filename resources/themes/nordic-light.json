@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "nordic-light",
+  "name": "Nordic Light",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#dee3ec",
+    "surface": "#f7f9fb",
+    "surface_alt": "#e9edf3",
+    "raised": "#d2dce7",
+    "border": "#b1c7d3",
+    "text": "#2e3440",
+    "text_muted": "#555d6d",
+    "accent": "#486384",
+    "selection": "#cdd5de",
+    "selection_text": "#2e3440",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#88c0d0",
+    "player_top": "#547781",
+    "player_bottom": "#56779e",
+    "player_text": "#ffffff",
+    "groove": "#b4bec9",
+    "scrollbar": "#b1bdcb",
+    "scrollbar_hover": "#8598ae"
+  }
+}

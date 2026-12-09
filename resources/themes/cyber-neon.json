@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "id": "cyber-neon",
+  "name": "Cyber Neon",
+  "dark": true,
+  "radius": 8,
+  "colors": {
+    "window": "#000000",
+    "surface": "#040404",
+    "surface_alt": "#060606",
+    "raised": "#0b1709",
+    "border": "#18580c",
+    "text": "#00ff9d",
+    "text_muted": "#2cc710",
+    "accent": "#39ff14",
+    "selection": "#19680a",
+    "selection_text": "#ffffff",
+    "error": "#ff6b7a",
+    "warning": "#f5b84a",
+    "success": "#4fd18b",
+    "accent_alt": "#ff073a",
+    "player_top": "#1e850a",
+    "player_bottom": "#e60634",
+    "player_text": "#ffffff",
+    "groove": "#0a351c",
+    "scrollbar": "#19680a",
+    "scrollbar_hover": "#26a70e",
+    "playing": "#ff00ff"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "pastel-dream",
+  "name": "Pastel Dream",
+  "dark": false,
+  "radius": 8,
+  "colors": {
+    "window": "#faecf7",
+    "surface": "#fffbfd",
+    "surface_alt": "#fcf2f9",
+    "raised": "#f6e3f1",
+    "border": "#e3c4d7",
+    "text": "#5d4e6d",
+    "text_muted": "#735f7e",
+    "accent": "#905a7f",
+    "selection": "#e4d4df",
+    "selection_text": "#5d4e6d",
+    "error": "#c62839",
+    "warning": "#a15c00",
+    "success": "#1c7c47",
+    "accent_alt": "#e5a6c8",
+    "player_top": "#8e677c",
+    "player_bottom": "#9b6288",
+    "player_text": "#ffffff",
+    "groove": "#d6c4d5",
+    "scrollbar": "#d3bbcb",
+    "scrollbar_hover": "#b792ab"
+  }
+}
