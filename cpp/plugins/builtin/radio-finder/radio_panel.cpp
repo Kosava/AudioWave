@@ -11,6 +11,7 @@
 #include <QGuiApplication>
 #include <QHBoxLayout>
 #include <QHeaderView>
+#include <QFileDialog>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -44,6 +45,17 @@ bool numericColumn(int column) {
 // ---- lista -----------------------------------------------------------------------------------
 
 ResultsView::ResultsView(DragData dragData, QWidget* parent) : QTreeView(parent), dragData_(std::move(dragData)) {}
+
+void ResultsView::resizeEvent(QResizeEvent* event) {
+    QTreeView::resizeEvent(event);
+    if (!model() || model()->columnCount() < 5) return;
+    // Prvo ostavljamo prostor za naziv i zemlju. Pragovi prate veličinu fonta.
+    const int unit = fontMetrics().averageCharWidth();
+    const int available = viewport()->width();
+    setColumnHidden(4, available < 67 * unit + 120);
+    setColumnHidden(2, available < 60 * unit + 96);
+    setColumnHidden(3, available < 44 * unit + 72);
+}
 
 QList<Station> ResultsView::selectedStations() const {
     QList<Station> stations;
@@ -157,7 +169,7 @@ RadioFinderPanel::RadioFinderPanel(RadioBrowserClient* client, Favorites* favori
     header->setSortIndicatorShown(false);
     connect(header, &QHeaderView::sectionClicked, this, &RadioFinderPanel::onHeaderClicked);
     connect(header, &QHeaderView::sectionHandleDoubleClicked, view, &QTreeView::resizeColumnToContents);
-    const int chars[] = {24, 6, 16, 10, 7};
+    const int chars[] = {26, 8, 16, 10, 7};
     for (int column = 0; column < 5; ++column) header->resizeSection(column, fontMetrics().averageCharWidth() * chars[column] + 24);
     model->setSortRole(kStationSortRole);
 
@@ -196,6 +208,32 @@ RadioFinderPanel::RadioFinderPanel(RadioBrowserClient* client, Favorites* favori
     actions->addWidget(playButton);
     actions->addWidget(addButton);
     actions->addWidget(favoriteButton);
+    auto* transfer = new QToolButton(this);
+    transfer->setText(QStringLiteral("⋯"));
+    transfer->setToolTip(QStringLiteral("Import or export radio favorites"));
+    transfer->setPopupMode(QToolButton::InstantPopup);
+    auto* menu = new QMenu(transfer);
+    transfer->setMenu(menu);
+    actions->addWidget(transfer);
+    menu->addAction(QStringLiteral("Import favorites…"), this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, QStringLiteral("Import favorites"), {}, QStringLiteral("JSON (*.json)"));
+        if (path.isEmpty()) return;
+        try {
+            const int count = favorites_->importFile(path);
+            updateTabTitles();
+            if (tabs->currentIndex() == kFavoritesTab) showFavorites();
+            updateButtons();
+            setStatus(QStringLiteral("Imported %1 stations").arg(count));
+        } catch (const std::exception& e) { setStatus(QString::fromUtf8(e.what()), true); }
+    });
+    menu->addAction(QStringLiteral("Export favorites…"), this, [this] {
+        const auto path = QFileDialog::getSaveFileName(this, QStringLiteral("Export favorites"), QStringLiteral("favorites.json"), QStringLiteral("JSON (*.json)"));
+        if (path.isEmpty()) return;
+        try {
+            favorites_->exportFile(path);
+            setStatus(QStringLiteral("Exported %1 stations").arg(favorites_->size()));
+        } catch (const std::exception& e) { setStatus(QString::fromUtf8(e.what()), true); }
+    });
     actions->addSpacing(6);
     actions->addWidget(status, 1);
     actions->addWidget(retryButton);

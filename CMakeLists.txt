@@ -8,7 +8,7 @@
 #   cmake --build build && ctest --test-dir build --output-on-failure
 #   cmake --install build --prefix /usr
 cmake_minimum_required(VERSION 3.24)
-project(audiowave VERSION 0.4.1 LANGUAGES C CXX)
+project(audiowave VERSION 0.8.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -4,6 +4,7 @@
 // Everything here is a pure function or a tiny value type so it can be tested
 // without an audio device.
 #pragma once
+#include <cstdint>
 
 #include <algorithm>
 #include <atomic>
@@ -15,6 +16,11 @@
 #include "decoder.h"
 
 namespace aw {
+
+inline std::int16_t pcm16_sample(float sample) noexcept {
+    if (!std::isfinite(sample)) return 0;
+    return static_cast<std::int16_t>(std::clamp(std::lrint(sample * 32768.f), -32768L, 32767L));
+}
 
 // ---- ReplayGain ---------------------------------------------------------------
 

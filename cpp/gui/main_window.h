@@ -51,6 +51,7 @@
 #include "window/title_bar.h"
 
 namespace aw {
+class HomeView;
 
 QString stateText(PlaybackState state);
 
@@ -168,6 +169,7 @@ public:
     // ---- ostalo -----------------------------------------------------------
     void setTheme(const QString& id);
     void populateThemeMenu(bool reload = true);
+    void editSelectedTags(const TrackList& tracks);
     void showTrackInfo(std::optional<int> entryId = std::nullopt);
     void showShortcuts();
     void showAbout();
@@ -271,6 +273,7 @@ public:
     QAction* actPlayNext;
     QAction* actAddToQueue;
     QAction* actShowInFolder;
+    QAction* actEditTags;
     QAction* actTrackInfo;
     QAction* actForward;
     QAction* actBack;
@@ -386,9 +389,11 @@ private:
     PlaybackController* controller_;
     IconProvider* icons_;
     AppConfig* config_;
+    HomeView* home_ = nullptr;
     SessionStore* session_;
     PlaylistManager* manager_;
     MetadataService* metadata_;
+    CoverLoader* libraryCovers_ = nullptr;
     CoverLoader* covers_;
     LibrarySearch* librarySearch_;
     ThemeManager* themes_;

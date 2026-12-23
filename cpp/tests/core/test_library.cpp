@@ -18,6 +18,9 @@
 #include <QTest>
 
 #include "library/folder_scan.h"
+#include "library/tag_edit.h"
+#include "library/library_service.h"
+#include <taglib.h>
 #include "library/library_database.h"
 #include "library/metadata_service.h"
 #include "library/scan_job.h"
@@ -103,6 +106,77 @@ class TestLibrary : public QObject {
     Q_OBJECT
 
 private slots:
+    void tagEditorRoundTrip() {
+        const auto ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+        if (ffmpeg.isEmpty()) QSKIP("ffmpeg CLI not installed");
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const auto wav = writeWav(tmp.filePath(QStringLiteral("original.wav")), 1.0);
+        for (const auto& suffix : {QStringLiteral("mp3"), QStringLiteral("flac")}) {
+            const auto path = tmp.filePath(QStringLiteral("Đorđe.") + suffix);
+            QCOMPARE(QProcess::execute(ffmpeg, {QStringLiteral("-loglevel"), QStringLiteral("error"), QStringLiteral("-i"), wav, path}), 0);
+            QFile file(path);
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            const auto original = file.readAll();
+            file.close();
+            TagPatch patch;
+            patch.fields.insert(QStringLiteral("TITLE"), QStringLiteral("Prva pesma"));
+            patch.fields.insert(QStringLiteral("ARTIST"), QStringLiteral("Đorđe"));
+            patch.fields.insert(QStringLiteral("TRACKNUMBER"), QStringLiteral("2"));
+#if TAGLIB_MAJOR_VERSION >= 2
+            patch.cover = QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+            patch.mime = QStringLiteral("image/png");
+#endif
+            const auto edited = editTags(path, patch);
+            QVERIFY2(edited.error.isEmpty(), qPrintable(edited.error));
+            QVERIFY(QFile::exists(edited.backup));
+            QCOMPARE(edited.tags.artist, QStringLiteral("Đorđe"));
+            QCOMPARE(edited.tags.trackNo.value_or(0), 2);
+#if TAGLIB_MAJOR_VERSION >= 2
+            QCOMPARE(NativeMetadataReader().readCover(path).value_or(QByteArray()), patch.cover);
+#endif
+            TagPatch album;
+            album.fields.insert(QStringLiteral("ALBUM"), QStringLiteral("Album"));
+            const auto second = editTags(path, album);
+            QVERIFY2(second.error.isEmpty(), qPrintable(second.error));
+            QCOMPARE(second.tags.title, QStringLiteral("Prva pesma"));
+            QCOMPARE(second.tags.album, QStringLiteral("Album"));
+            QVERIFY(editTags(path, {}, true).error.isEmpty());
+            QVERIFY(editTags(path, {}, true).error.isEmpty());
+            QVERIFY(file.open(QIODevice::ReadOnly));
+            QCOMPARE(file.readAll(), original);
+            file.close();
+            QVERIFY(!editTags(path, {}, true).error.isEmpty());
+        }
+    }
+
+    void duplicateContentOnly() {
+        QTemporaryDir tmp;
+        const QString a = touch(tmp.filePath(QStringLiteral("a.mp3")), "same");
+        const QString b = touch(tmp.filePath(QStringLiteral("b.mp3")), "same");
+        const QString c = touch(tmp.filePath(QStringLiteral("c.mp3")), "diff");
+        std::atomic_bool stop{false};
+        const auto result = findDuplicates({a, b, c, a}, stop);
+        QCOMPARE(result.groups.size(), 1);
+        QCOMPARE(result.groups.first(), (QStringList{a, b}));
+        stop = true;
+        QVERIFY(findDuplicates({a, b}, stop).groups.isEmpty());
+    }
+
+    void watchesNestedFolders() {
+        QTemporaryDir tmp;
+        const QString root = tmp.filePath(QStringLiteral("music"));
+        QVERIFY(QDir().mkpath(root + QStringLiteral("/album")));
+        FakeReader reader;
+        LibraryService service(&reader, tmp.filePath(QStringLiteral("test.db")));
+        service.setFolders({root});
+        QVERIFY(service.waitForIdle());
+        const auto path = touch(root + QStringLiteral("/album/new.mp3"));
+        QTRY_COMPARE_WITH_TIMEOUT(service.catalog()->tracks().size(), 1, 7000);
+        QVERIFY(QFile::remove(path));
+        QTRY_VERIFY_WITH_TIMEOUT(service.catalog()->empty(), 7000);
+    }
+
     void initTestCase() {
         qRegisterMetaType<aw::TrackList>();
         qRegisterMetaType<aw::ScanResult>();
@@ -188,10 +262,59 @@ private slots:
         auto bad = Playlist::create(QStringLiteral("Bad"));
         store.save({bad, good}, 1);
         touch(tmp.path() + QStringLiteral("/s/") + bad->id().toString(QUuid::WithoutBraces) + QStringLiteral(".awpl"), "{ broken");
-        const auto state = SessionStore(tmp.path() + QStringLiteral("/s")).load();
+        SessionStore reopened(store.directory());
+        const auto state = reopened.load();
+        QVERIFY(state);
         QCOMPARE(state->playlists.size(), 1);
         QCOMPARE(state->playlists[0]->name(), QStringLiteral("Good"));
         QCOMPARE(state->activeIndex, 0);
+        reopened.save(state->playlists);
+        QCOMPARE(readText(QDir(store.directory()).filePath(bad->id().toString(QUuid::WithoutBraces) + QStringLiteral(".awpl"))),
+                 QStringLiteral("{ broken"));
+    }
+
+    void failedLoadPreservesSessionFiles() {
+        for (const QByteArray& index : {QByteArray("{"), QByteArray("{}"), QByteArray(R"({"schema":99})"), QByteArray()}) {
+            QTemporaryDir tmp;
+            QVERIFY(tmp.isValid());
+            auto old = Playlist::create(QStringLiteral("Old"));
+            old->addTracks({track(QStringLiteral("/song.mp3"))});
+            SessionStore(tmp.path()).save({old});
+            const QString path = tmp.filePath(old->id().toString(QUuid::WithoutBraces) + QStringLiteral(".awpl"));
+            const QString original = readText(path);
+            QVERIFY(!original.isEmpty());
+            const QString json = tmp.filePath(QStringLiteral("session.json"));
+            if (index.isEmpty()) QVERIFY(QFile::remove(json));
+            else touch(json, index);
+            SessionStore first(tmp.path());
+            const auto recovered = first.load();
+            if (index.contains("99")) {
+                QVERIFY(!recovered);
+                first.save({Playlist::create(QStringLiteral("New"))});
+            } else {
+                QVERIFY(recovered);
+                QCOMPARE(recovered->playlists.size(), 1);
+                const auto list = recovered->playlists.first();
+                QCOMPARE(list->id(), old->id());
+                QCOMPARE(list->name(), QStringLiteral("Old"));
+                QCOMPARE(list->size(), 1);
+                QVERIFY(list->dirty());
+                QVERIFY(list->filePath().isEmpty());
+                first.save(recovered->playlists);
+            }
+            SessionStore second(tmp.path());
+            const auto state = second.load();
+            QVERIFY(state);
+            QCOMPARE(state->playlists.size(), 1);
+            if (recovered) QCOMPARE(state->playlists.first()->id(), old->id());
+            second.save(state->playlists);
+            QCOMPARE(readText(path), original);
+            if (!index.isEmpty()) {
+                const auto copies = QDir(tmp.path()).entryList({QStringLiteral("session-recovery-*.json")});
+                QCOMPARE(copies.size(), 1);
+                QCOMPARE(readText(tmp.filePath(copies.first())), QString::fromUtf8(index));
+            }
+        }
     }
 
     void corruptSessionFile() {

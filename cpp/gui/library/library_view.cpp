@@ -652,7 +652,11 @@ void LibraryView::showMode(const QString& mode) {
 }
 
 void LibraryView::refresh() {
-    catalog_ = library_->catalog();
+    const auto nextCatalog = library_->catalog();
+    if (nextCatalog != catalog_) {
+        catalog_ = nextCatalog;
+        sortedAlbums_.clear();
+    }
     const bool empty = !catalog_ || catalog_->empty();
     filter->setEnabled(!empty);
     sort->setEnabled(!empty);
@@ -672,8 +676,12 @@ void LibraryView::refresh() {
     if (shownAlbum_ >= catalog_->albums().size()) shownAlbum_ = -1;
     const QString text = filter->text();
     if (mode_ == u"albums") {
-        grid->albumModel()->setAlbums(catalog_, catalog_->sortAlbums(catalog_->filterAlbums(catalog_->allAlbums(), text),
-                                                                     settings_->albumSort));
+        // Filtriranje zadržava redosled, pa ne sortiramo ponovo za svako slovo.
+        if (sortedAlbums_.isEmpty() || cachedSort_ != settings_->albumSort) {
+            cachedSort_ = settings_->albumSort;
+            sortedAlbums_ = catalog_->sortAlbums(catalog_->allAlbums(), cachedSort_);
+        }
+        grid->albumModel()->setAlbums(catalog_, catalog_->filterAlbums(sortedAlbums_, text));
         returnPage_ = grid;
     } else {
         const QList<LibraryGroup>* groups = mode_ == u"artists" ? &catalog_->artists() : &catalog_->genres();
@@ -823,6 +831,7 @@ void LibraryView::albumMenu(const QList<int>& albums, const QPoint& globalPos) {
     menu.addAction(QStringLiteral("Play"), this, [this, tracks] { emit playRequested(tracks, 0); });
     menu.addAction(QStringLiteral("Play Next"), this, [this, tracks] { emit playNextRequested(tracks); });
     menu.addAction(QStringLiteral("Add to Playlist"), this, [this, tracks] { emit addRequested(tracks); });
+    menu.addAction(QStringLiteral("Edit Tags…"), this, [this, tracks] { emit editTagsRequested(tracks); });
     const QString name = albums.size() == 1 ? catalog_->albums().at(albums.first()).title : QStringLiteral("Albums");
     menu.addAction(QStringLiteral("New Playlist"), this, [this, name, tracks] { emit newPlaylistRequested(name, tracks); });
     menu.addSeparator();
@@ -848,6 +857,7 @@ void LibraryView::trackMenu(const QPoint& pos) {
     menu.addAction(QStringLiteral("Play From Here"), this, [this, start] { emit playRequested(tracksOf({shownAlbum_}), start); });
     menu.addAction(QStringLiteral("Play Next"), this, [this, tracks] { emit playNextRequested(tracks); });
     menu.addAction(QStringLiteral("Add to Playlist"), this, [this, tracks] { emit addRequested(tracks); });
+    menu.addAction(QStringLiteral("Edit Tags…"), this, [this, tracks] { emit editTagsRequested(tracks); });
     menu.addSeparator();
     menu.addAction(QStringLiteral("Show in Folder"), this, [this, tracks] {
         if (!tracks.isEmpty()) emit showInFolderRequested(tracks.first()->uri);

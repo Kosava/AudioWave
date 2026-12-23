@@ -1,6 +1,8 @@
 // cpp/core/session/session_store.cpp
 #include "session_store.h"
 
+#include <system_error>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -38,6 +40,16 @@ QString SessionStore::contentPath(const QUuid& id) const { return directory_ + u
 void SessionStore::save(const QList<PlaylistPtr>& all, int activeIndex,
                         const std::optional<std::pair<PlaylistPtr, int>>& current) {
     QDir().mkpath(directory_);
+    if (preserveIndex_) {
+        QFile index(directory_ + u'/' + kSessionFile);
+        const QString backup = directory_ + QStringLiteral("/session-recovery-") + uuidText(QUuid::createUuid()) + QStringLiteral(".json");
+        if (!index.copy(backup)) {
+            throw std::system_error(std::make_error_code(std::errc::io_error),
+                                    "cannot preserve session index: " + index.errorString().toStdString());
+        }
+        preserveIndex_ = false;
+        qCWarning(lcSession) << "session: preserved previous index at" << backup;
+    }
     const PlaylistPtr active = activeIndex >= 0 && activeIndex < all.size() ? all.at(activeIndex) : nullptr;
     QList<PlaylistPtr> playlists;
     for (const PlaylistPtr& p : all) {
@@ -87,34 +99,58 @@ void SessionStore::save(const QList<PlaylistPtr>& all, int activeIndex,
 }
 
 void SessionStore::removeOrphans(const QSet<QUuid>& keep) {
-    const QDir dir(directory_);
-    for (const QFileInfo& info : dir.entryInfoList({QStringLiteral("*.awpl")}, QDir::Files)) {
-        const QUuid id = QUuid::fromString(info.completeBaseName());
-        if (id.isNull()) continue;
-        if (!keep.contains(id) && QFile::remove(info.absoluteFilePath())) savedRevisions_.remove(id);
+    // Nepoznati fajlovi mogu pripadati sesiji koju nismo uspeli da učitamo.
+    for (auto it = savedRevisions_.begin(); it != savedRevisions_.end();) {
+        if (!keep.contains(it.key()) && QFile::remove(contentPath(it.key()))) {
+            it = savedRevisions_.erase(it);
+        } else {
+            ++it;
+        }
     }
+}
+
+// Bez indeksa ne znamo izvorni fajl ni redosled tabova. Oporavljene liste
+// ostaju nevezane i označene kao izmenjene dok ih korisnik ne sačuva.
+std::optional<SessionState> SessionStore::recoverPlaylists() {
+    SessionState state;
+    const QDir dir(directory_);
+    const auto files = dir.entryInfoList({QStringLiteral("*.awpl")}, QDir::Files | QDir::NoSymLinks, QDir::Name);
+    for (const auto& file : files) {
+        const QUuid id(file.completeBaseName());
+        if (id.isNull() || file.fileName() != uuidText(id) + QStringLiteral(".awpl")) continue;
+        const QJsonObject item{{QStringLiteral("id"), uuidText(id)}, {QStringLiteral("dirty"), true}};
+        if (auto playlist = loadPlaylist(item)) state.playlists.append(playlist);
+    }
+    if (state.playlists.isEmpty()) return std::nullopt;
+    qCWarning(lcSession) << "session: recovered playlists without index:" << state.playlists.size();
+    return state;
 }
 
 std::optional<SessionState> SessionStore::load() {
     const QString sessionPath = directory_ + u'/' + kSessionFile;
     QFile file(sessionPath);
-    if (!file.exists()) return std::nullopt;
+    savedRevisions_.clear();
+    preserveIndex_ = file.exists();
+    if (!preserveIndex_) return recoverPlaylists();
     if (!file.open(QIODevice::ReadOnly)) {
         qCCritical(lcSession).noquote() << "session: cannot read" << sessionPath + u':' << file.errorString();
-        return std::nullopt;
+        return recoverPlaylists();
     }
     QJsonParseError error{};
     const QJsonDocument doc = QJsonDocument::fromJson(file.readAll(), &error);
     if (error.error != QJsonParseError::NoError) {
         qCCritical(lcSession).noquote() << "session: cannot read" << sessionPath + u':' << error.errorString();
-        return std::nullopt;
+        return recoverPlaylists();
     }
     const QJsonObject document = doc.object();
-    if (!doc.isObject() || intValue(document.value(QStringLiteral("schema"))) != kSessionSchema) {
+    const auto schema = intValue(document.value(QStringLiteral("schema")));
+    if (!schema) return recoverPlaylists();
+    if (*schema != kSessionSchema) {
         qCWarning(lcSession) << "session: unsupported session file, starting fresh";
         return std::nullopt;
     }
 
+    if (!document.value(QStringLiteral("playlists")).isArray()) return recoverPlaylists();
     SessionState state;
     QHash<int, int> indexMap;
     const QJsonArray items = document.value(QStringLiteral("playlists")).toArray();
@@ -125,6 +161,8 @@ std::optional<SessionState> SessionStore::load() {
             state.playlists.append(playlist);
         }
     }
+    preserveIndex_ = state.playlists.size() != items.size();
+    if (preserveIndex_ && state.playlists.isEmpty()) return recoverPlaylists();
     if (state.playlists.isEmpty()) return std::nullopt;
 
     if (const auto active = intValue(document.value(QStringLiteral("active")))) state.activeIndex = indexMap.value(*active, 0);

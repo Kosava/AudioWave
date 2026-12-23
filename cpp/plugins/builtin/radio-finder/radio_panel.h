@@ -47,6 +47,7 @@ signals:
     void stationActivated(const aw::builtin::Station& station);
 
 protected:
+    void resizeEvent(QResizeEvent* event) override;
     void startDrag(Qt::DropActions supported) override;
     void keyPressEvent(QKeyEvent* event) override;
 

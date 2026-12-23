@@ -106,6 +106,7 @@ const QSet<QString>& knownColumns() {
         QStringLiteral("number"), QStringLiteral("title"), QStringLiteral("artist"), QStringLiteral("album"),
         QStringLiteral("duration"), QStringLiteral("album_artist"), QStringLiteral("genre"), QStringLiteral("year"),
         QStringLiteral("track_number"), QStringLiteral("format"), QStringLiteral("file_name"), QStringLiteral("path"),
+        QStringLiteral("rating"), QStringLiteral("plays"), QStringLiteral("last_played"),
     };
     return known;
 }
@@ -129,6 +130,9 @@ QJsonObject v1ToV2(QJsonObject raw) {
 void AppConfig::normalize() {
     playback.volume = std::clamp(playback.volume, 0.0, 1.0);
     if (!std::isfinite(playback.volume)) playback.volume = 0.8;
+    if (!QList<int>{0, 44100, 48000, 88200, 96000, 176400, 192000}.contains(playback.outputRate)) playback.outputRate = 0;
+    playback.bufferMs = std::clamp(playback.bufferMs, 100, 5000);
+    if (playback.periodMs) playback.periodMs = std::clamp(playback.periodMs, 5, 100);
     playback.volumeStep = std::clamp(playback.volumeStep, 1, 20);
     playback.seekStep = std::clamp(playback.seekStep, 1, 60);
     if (playlist.fontSize) playlist.fontSize = std::clamp(playlist.fontSize, 7, 24);
@@ -207,6 +211,11 @@ QJsonObject AppConfig::toJson() const {
             {QStringLiteral("volume"), playback.volume},
             {QStringLiteral("muted"), playback.muted},
             {QStringLiteral("output_device"), playback.outputDevice},
+            {QStringLiteral("output_rate"), playback.outputRate},
+            {QStringLiteral("period_ms"), playback.periodMs},
+            {QStringLiteral("buffer_ms"), playback.bufferMs},
+            {QStringLiteral("direct_pcm16"), playback.direct},
+            {QStringLiteral("alsa_hw"), playback.alsaHw},
             {QStringLiteral("shuffle"), playback.shuffle},
             {QStringLiteral("repeat"), playback.repeat},
             {QStringLiteral("volume_step"), playback.volumeStep},
@@ -275,6 +284,11 @@ void AppConfig::merge(const QJsonObject& raw) {
         readDouble(o, "volume", playback.volume);
         readBool(o, "muted", playback.muted);
         readString(o, "output_device", playback.outputDevice);
+        readInt(o, "output_rate", playback.outputRate);
+        readInt(o, "period_ms", playback.periodMs);
+        readInt(o, "buffer_ms", playback.bufferMs);
+        readBool(o, "direct_pcm16", playback.direct);
+        readString(o, "alsa_hw", playback.alsaHw);
         readBool(o, "shuffle", playback.shuffle);
         readString(o, "repeat", playback.repeat);
         readInt(o, "volume_step", playback.volumeStep);

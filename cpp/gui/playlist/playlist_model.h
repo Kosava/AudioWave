@@ -19,6 +19,7 @@
 #include "playlist/playlist.h"
 
 namespace aw {
+class Listening;
 
 enum class Column {
     Number = 0,
@@ -34,9 +35,12 @@ enum class Column {
     Format = 9,
     FileName = 10,
     Path = 11,
+    Rating,
+    Plays,
+    LastPlayed,
 };
 
-inline constexpr int kColumnCount = 12;
+inline constexpr int kColumnCount = 15;
 inline constexpr int kEntryIdRole = Qt::UserRole + 1;
 // Radio stanice (stream): da li je red stream, logotip stanice i trenutna pesma (samo red koji svira).
 inline constexpr int kStreamRole = Qt::UserRole + 2;
@@ -91,6 +95,7 @@ public:
     void refreshUri(const QString& uri);
 
     // ---- radio stanice --------------------------------------------------
+    void setListening(std::shared_ptr<const Listening> data) { listening_ = std::move(data); }
     void setStationIcons(StationIconFn provider);
     // Naslov koji stream trenutno javlja (ICY), za red koji svira; prazno = nema.
     void setNowPlayingText(const QString& text);
@@ -121,6 +126,7 @@ private:
     QHash<int, int> queuePositions_;   // entryId → pozicija u „Up Next“ redu
     IconProviderFn playingIcon_;
     ColorProviderFn playingColor_;
+    std::shared_ptr<const Listening> listening_;
     StationIconFn stationIcon_;
     QString nowPlaying_;
     QMetaObject::Connection subscription_;

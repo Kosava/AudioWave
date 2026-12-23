@@ -24,6 +24,8 @@ public:
     void add(const Station& station);
     void remove(const Station& station);
     void save() const;
+    void exportFile(const QString& path) const;
+    int importFile(const QString& path);
 
 private:
     void load();

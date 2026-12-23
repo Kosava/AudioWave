@@ -13,6 +13,7 @@
 #include <QJsonParseError>
 #include <QLoggingCategory>
 #include <QSaveFile>
+#include <QSet>
 
 Q_LOGGING_CATEGORY(lcFavorites, "audiowave.plugin.radio-finder")
 
@@ -69,13 +70,42 @@ void Favorites::remove(const Station& station) {
     }
 }
 
-void Favorites::save() const {
+void Favorites::save() const { exportFile(path_); }
+
+int Favorites::importFile(const QString& path) {
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 16 * 1024 * 1024)
+        throw std::runtime_error("Cannot read favorites file (max 16 MiB)");
+    const auto root = QJsonDocument::fromJson(file.readAll()).object();
+    if (root.value(u"schema").toInt() != 1 || !root.value(u"stations").isArray())
+        throw std::runtime_error("Expected AudioWave favorites JSON");
+    auto merged = *this;
+    QSet<QString> urls;
+    for (const auto& station : stations_) urls.insert(station.url);
+    const auto list = root.value(u"stations").toArray();
+    for (const auto value : list) {
+        const auto station = parseStation(value);
+        if (!station) throw std::runtime_error("Invalid station. Nothing imported.");
+        if (merged.contains(*station) || urls.contains(station->url)) continue;
+        urls.insert(station->url);
+        merged.stations_.insert(station->uuid, *station);
+        merged.order_.append(station->uuid);
+    }
+    const int added = merged.size() - size();
+    if (added) {
+        merged.save();
+        *this = std::move(merged);
+    }
+    return added;
+}
+
+void Favorites::exportFile(const QString& path) const {
     QJsonArray list;
     for (const QString& uuid : order_) list.append(stations_.value(uuid).toJson());
     const QJsonObject document{{QStringLiteral("schema"), 1}, {QStringLiteral("stations"), list}};
     // Atomično: privremeni fajl u istom folderu, pa zamena (nikad poluupisan fajl).
-    QDir().mkpath(QFileInfo(path_).absolutePath());
-    QSaveFile file(path_);
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
     if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(document).toJson(QJsonDocument::Indented)) < 0 ||
         !file.commit()) {
         throw std::runtime_error(QStringLiteral("cannot save favorites: %1").arg(file.errorString()).toStdString());

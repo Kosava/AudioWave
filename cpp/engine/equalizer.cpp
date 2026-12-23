@@ -10,7 +10,6 @@ namespace aw {
 namespace {
 
 constexpr float kMaxDb = 24.0f;
-constexpr float kQ = 1.41421356f;   // one-octave bandwidth
 constexpr float kDenormal = 1e-20f;
 
 float clamp_db(float v) { return std::isfinite(v) ? std::clamp(v, -kMaxDb, kMaxDb) : 0.0f; }
@@ -22,13 +21,15 @@ Equalizer::Equalizer() {
     publish_locked();
 }
 
-Equalizer::Biquad Equalizer::peaking(float freq, float gain_db, float rate) {
+Equalizer::Biquad Equalizer::peaking(float freq, float gain_db, float rate, float quality) {
     Biquad q;
+    if (!std::isfinite(freq) || freq < 10 || !std::isfinite(quality)) return q;
+    quality = std::clamp(quality, 0.2f, 12.f);
     // Bands above Nyquist (e.g. 16 kHz at 22.05 kHz output) are left flat.
     if (gain_db == 0.0f || freq >= rate * 0.49f) return q;
     const double a = std::pow(10.0, gain_db / 40.0);
     const double w0 = 2.0 * M_PI * freq / rate;
-    const double alpha = std::sin(w0) / (2.0 * kQ);
+    const double alpha = std::sin(w0) / (2.0 * quality);
     const double cosw = std::cos(w0);
     const double a0 = 1.0 + alpha / a;
     q.b0 = static_cast<float>((1.0 + alpha * a) / a0);
@@ -46,7 +47,7 @@ float Equalizer::response_db(const EqSettings& s, float freq, float rate) {
     const std::complex<double> z2 = z1 * z1;
     double db = clamp_db(s.preamp_db);
     for (int i = 0; i < EqSettings::kBands; ++i) {
-        const Biquad q = peaking(kEqFrequencies[i], clamp_db(s.gains_db[i]), rate);
+        const Biquad q = peaking(s.frequencies[i], clamp_db(s.gains_db[i]), rate, s.quality[i]);
         const double b0 = q.b0, b1 = q.b1, b2 = q.b2, a1 = q.a1, a2 = q.a2;
         const std::complex<double> h = (b0 + b1 * z1 + b2 * z2) / (1.0 + a1 * z1 + a2 * z2);
         db += 20.0 * std::log10(std::max(std::abs(h), 1e-9));
@@ -81,7 +82,7 @@ void Equalizer::publish_locked() {
     p.preamp = std::pow(10.0f, settings_.preamp_db / 20.0f);
     p.flat = true;
     for (int i = 0; i < EqSettings::kBands; ++i) {
-        p.bands[i] = peaking(kEqFrequencies[i], settings_.gains_db[i], static_cast<float>(rate_));
+        p.bands[i] = peaking(settings_.frequencies[i], settings_.gains_db[i], static_cast<float>(rate_), settings_.quality[i]);
         if (settings_.gains_db[i] != 0.0f) p.flat = false;
     }
     params_.write(p);

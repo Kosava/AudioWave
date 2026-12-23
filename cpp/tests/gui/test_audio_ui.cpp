@@ -1,3 +1,5 @@
+#include "dialogs/audio_studio.h"
+#include "player/audio_monitor.h"
 // cpp/tests/gui/test_audio_ui.cpp
 // Faza 5 u interfejsu: Preferences → Sound (ReplayGain, crossfade), ExtraStereo uz ekvilajzer i
 // progress bar sa talasom pesme i pulsom (Preferences → Appearance → Seek bar).
@@ -84,6 +86,33 @@ class TestAudioUi : public QObject {
     Q_OBJECT
 
 private slots:
+    void stereoSpectrumAndStudio() {
+        AudioMonitor monitor(nullptr);
+        float data[8192];
+        for (int i = 0; i < 4096; ++i) {
+            data[2*i] = .2 * std::sin(2 * M_PI * i / 32);
+            data[2*i+1] = -data[2*i];
+        }
+        monitor.consume(data,4096,48000);
+        QCOMPARE(monitor.peakHz(),1500.f);
+        QVERIFY(std::abs(monitor.rms(0) - .141421) < .0001);
+        QCOMPARE(monitor.rms(0),monitor.rms(1));
+        for (int i = 0; i < 4; ++i) {
+            monitor.setMode(i);
+            QVERIFY(!monitor.grab().isNull());
+        }
+        Rig rig;
+        auto* studio = rig.window->findChild<AudioStudio*>();
+        QVERIFY(studio);
+        QString path = rig.tmp.filePath(QStringLiteral("profile.ini"));
+        {
+            AudioStudio editor(rig.controller.get(), &rig.config.playback, path);
+            editor.findChild<QDoubleSpinBox*>()->setValue(-4.5);
+        }
+        AudioStudio editor(rig.controller.get(), &rig.config.playback, path);
+        QCOMPARE(editor.findChild<QDoubleSpinBox*>()->value(),-4.5);
+    }
+
     void savedSoundSettingsReachTheEngineAtStartup() {
         AppConfig config;
         config.audio.replayGainMode = QStringLiteral("track");

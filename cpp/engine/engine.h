@@ -50,6 +50,10 @@ struct EngineConfig {
     std::string backend = "auto";  // "auto" or "null" (silent, for tests/CI)
     std::string device;            // empty = system default
     int buffer_ms = 500;
+    int output_rate = 0;
+    int period_ms = 0;
+    bool direct = false;
+    std::string alsa_hw = "hw:0,0";
     int open_timeout_ms = 10000;
     int read_timeout_ms = 15000;
     // Internet radio: when a live stream drops, reopen it up to this many times,
@@ -112,6 +116,10 @@ public:
     void set_stereo_width(float width);
     float stereo_width() const;
     OutputLevel output_level();
+    void set_parametric(const EqSettings& settings);
+    void enable_analyzer(bool enabled);
+    std::size_t read_analyzer(float* dst, std::size_t frames);
+    bool direct_output() const;
 
     float volume() const;
     bool muted() const;
@@ -125,6 +133,11 @@ public:
     std::string device_name() const;
     std::string backend_name() const;
     int sample_rate() const;
+    // One consumer on the control thread. The device callback only copies frames.
+    int start_capture(std::uint64_t request);
+    void stop_capture();
+    std::size_t read_capture(float* dst, std::size_t frames);
+    bool capture_overflow() const;
 
     void shutdown();  // idempotent; also called by the destructor
 

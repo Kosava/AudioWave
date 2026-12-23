@@ -40,6 +40,7 @@ public:
     void ownEngine(std::unique_ptr<AudioEngine> engine);
 
     // ---- stanje --------------------------------------------------------
+    Engine* captureEngine() const { return engine_->captureEngine(); }
     PlaybackState state() const { return state_; }
     qint64 position() const { return position_; }
     qint64 duration() const { return duration_; }

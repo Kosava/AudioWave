@@ -47,11 +47,13 @@ public:
     std::optional<SessionState> load();
 
 private:
+    std::optional<SessionState> recoverPlaylists();
     QString contentPath(const QUuid& id) const;
     void removeOrphans(const QSet<QUuid>& keep);
     PlaylistPtr loadPlaylist(const QJsonObject& item);
 
     QString directory_;
+    bool preserveIndex_ = false;
     QHash<QUuid, quint64> savedRevisions_;
 };
 

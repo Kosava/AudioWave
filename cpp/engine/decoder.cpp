@@ -342,6 +342,11 @@ std::string Decoder::open(const std::string& uri, InterruptFn interrupt,
     int bits = codec_->bits_per_raw_sample;
     if (bits <= 0 && starts_with(format_.codec, "pcm_")) bits = st->codecpar->bits_per_coded_sample;
     format_.bits_per_sample = std::max(bits, 0);
+    if (direct_ && (format_.sample_rate != out_rate_ || format_.channels != 2 || bits != 16 ||
+            (format_.codec != "pcm_s16le" && format_.codec != "pcm_s16be" && format_.codec != "flac"))) {
+        close();
+        return last_error_ = "Direct PCM needs 16-bit stereo WAV/FLAC at " + std::to_string(out_rate_) + " Hz";
+    }
     format_.title = tag("title");
     format_.artist = tag("artist");
     format_.album = tag("album");
@@ -385,6 +390,11 @@ std::string Decoder::open(const std::string& uri, InterruptFn interrupt,
 }
 
 bool Decoder::setup_resampler(const AVChannelLayout* in_layout, int in_format, int in_rate) {
+    if (direct_ && (in_rate != out_rate_ || in_layout->nb_channels != 2 ||
+                    (in_format != AV_SAMPLE_FMT_S16 && in_format != AV_SAMPLE_FMT_S16P))) {
+        last_error_ = "Direct PCM requires stereo 16-bit samples at " + std::to_string(out_rate_) + " Hz";
+        return false;
+    }
     // Copy first: `in_layout` may point at in_layout_ itself.
     AVChannelLayout raw{};
     if (av_channel_layout_copy(&raw, in_layout) < 0) {

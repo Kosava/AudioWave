@@ -1,5 +1,7 @@
 # AudioWave — za programere
 
+**Aktuelno za 0.8.0** — [Stanje razvoja i testiranje](../TODO.md). Audio Studio je u `cpp/gui/dialogs/audio_studio.cpp`, a vizualizacije u `cpp/gui/player/audio_monitor.cpp`. Profili se čuvaju u `dsp.ini` pored foldera sesije. U standardnom režimu parametarski EQ dolazi posle grafičkog EQ-a. Ekskluzivni PCM16 zaobilazi oba ekvilajzera, ReplayGain, stereo proširenje i crossfade. Jačina i mute ostaju aktivni.
+
 Testovi, arhitektura, pisanje pluginova i istorija razvoja. Uputstvo za korisnike je u [README.sr.md](../README.sr.md) ([English](../README.md)).
 
 ## Performanse

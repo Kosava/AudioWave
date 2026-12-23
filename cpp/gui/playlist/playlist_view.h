@@ -88,6 +88,7 @@ public:
     QUuid playlistId() const;
 
 signals:
+    void ratingRequested(int entryId, int stars);
     void entryActivated(int entryId);   // dvoklik, Enter
     void entriesDropped(const QUuid& sourcePlaylist, const QList<int>& entryIds, aw::BeforeId beforeId, bool copy);
     void sourcesDropped(const QStringList& sources, aw::BeforeId beforeId);
@@ -103,6 +104,7 @@ protected:
     void dragMoveEvent(QDragMoveEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     void keyPressEvent(QKeyEvent* event) override;
+    void mousePressEvent(QMouseEvent* event) override;
     void mouseDoubleClickEvent(QMouseEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
 

@@ -283,7 +283,9 @@ private slots:
         } catch (const std::runtime_error& error) {
             QVERIFY(QString::fromUtf8(error.what()).contains(QStringLiteral("already exists")));
         }
+        const QString existing = touch(tmp.filePath(QStringLiteral(".Other.lrc.tmp")), "keep");
         const QString written = writeSidecar(tmp.filePath(QStringLiteral("Other.mp3")), parseLrc(QStringLiteral("[00:02.00]Hello")));
+        QCOMPARE(readText(existing), QStringLiteral("keep"));
         QCOMPARE(QFileInfo(written).fileName(), QStringLiteral("Other.lrc"));
         QCOMPARE(readText(written), QStringLiteral("[00:02.00]Hello\n"));
         QCOMPARE(localSongPath(QStringLiteral("file:///music/a%20b.flac")), QStringLiteral("/music/a b.flac"));

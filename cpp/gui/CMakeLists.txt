@@ -27,6 +27,11 @@ add_library(aw_gui STATIC
     playlist/station_icons.cpp
     player/cover_art.cpp
     player/player_bar.cpp
+    player/radio_recorder.cpp
+    player/music_services.cpp
+    player/audio_monitor.cpp
+    dialogs/audio_studio.cpp
+    player/radio_tools.cpp
     player/seek_slider.cpp
     player/track_text.cpp
     player/up_next_panel.cpp
@@ -35,6 +40,7 @@ add_library(aw_gui STATIC
     dialogs/playlist_dialogs.cpp
     dialogs/shortcuts_dialog.cpp
     dialogs/track_info_dialog.cpp
+    dialogs/tag_editor.cpp
     widgets/elided_label.cpp
     window/title_bar.cpp
     tray/tray.cpp
@@ -43,6 +49,7 @@ add_library(aw_gui STATIC
     dialogs/preferences_dialog.cpp
     # faza 4: pluginovi (okvir) i ugrađeni pluginovi
     library/library_view.cpp
+    library/home_view.cpp
     plugins/manifest.cpp
     plugins/plugin_context.cpp
     plugins/plugin_manager.cpp

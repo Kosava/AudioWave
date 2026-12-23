@@ -18,6 +18,8 @@
 #include "icy_support.h"
 #include "main_window.h"
 #include "player/player_bar.h"
+#include "player/radio_recorder.h"
+#include <QtEndian>
 #include "playback/audio_engine.h"
 #include "plugins/plugin_manager.h"
 #include "radio-finder/radio_finder_plugin.h"
@@ -75,6 +77,39 @@ class TestRadioStream : public QObject {
 
 private slots:
     void cleanup() { QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete); }
+
+    void captureAndSplit() {
+        if (!haveMp3()) QSKIP("ffmpeg is required");
+        QTemporaryDir dir;
+        QVERIFY(dir.isValid());
+        IcyRadio radio(mp3_);
+        NativeAudioEngine engine(radioOptions());
+        PlaybackController controller(&engine);
+        RadioRecorder recorder(&controller, nullptr);
+        QSignalSpy errors(&recorder, &RadioRecorder::error);
+        radio.setTitle("Artist - First");
+        controller.playUri(radio.url());
+        QTRY_COMPARE_WITH_TIMEOUT(controller.streamTitle(), QStringLiteral("Artist - First"), 8000);
+        controller.setMuted(true);
+        QVERIFY(recorder.start(dir.path(), true));
+        QTest::qWait(450);
+        radio.setTitle("Artist / Second");
+        QTRY_COMPARE_WITH_TIMEOUT(controller.streamTitle(), QStringLiteral("Artist / Second"), 8000);
+        QTest::qWait(450);
+        recorder.stop();
+        QCOMPARE(errors.size(), 0);
+        const auto files = QDir(dir.path()).entryList({QStringLiteral("*.wav")});
+        QCOMPARE(files.size(), 2);
+        for (const auto& name : files) {
+            QFile f(dir.filePath(name));
+            QVERIFY(f.open(QIODevice::ReadOnly));
+            const auto bytes = f.readAll();
+            QVERIFY(bytes.size() > 8000);
+            QCOMPARE(bytes.left(4), QByteArray("RIFF"));
+            QCOMPARE(qFromLittleEndian<quint32>(bytes.constData() + 40), quint32(bytes.size() - 44));
+            QVERIFY(bytes.mid(44).count(char(0)) < bytes.size() / 2);
+        }
+    }
 
     void stationNameAndTitles() {
         if (!haveMp3()) QSKIP("ffmpeg with libmp3lame is needed to make a test stream");

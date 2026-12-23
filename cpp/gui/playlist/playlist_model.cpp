@@ -6,6 +6,8 @@
 
 #include <QApplication>
 #include <QFont>
+#include <QDateTime>
+#include "library/listening.h"
 #include <QLoggingCategory>
 #include <QPalette>
 
@@ -38,6 +40,9 @@ constexpr ColumnInfo kColumns[kColumnCount] = {
     {Column::Format, "Format", "format"},
     {Column::FileName, "File Name", "file_name"},
     {Column::Path, "Folder", "path"},
+    {Column::Rating, "Rating", "rating"},
+    {Column::Plays, "Plays", "plays"},
+    {Column::LastPlayed, "Last played", "last_played"},
 };
 
 }  // namespace
@@ -78,6 +83,9 @@ std::optional<SortField> sortFieldFor(Column column) {
         case Column::FileName: return SortField::FileName;
         case Column::Path: return SortField::Path;
         case Column::Number:
+        case Column::Rating:
+        case Column::Plays:
+        case Column::LastPlayed:
         case Column::Format: return std::nullopt;
     }
     return std::nullopt;
@@ -229,6 +237,14 @@ QString PlaylistModel::displayText(const PlaylistEntry& entry, int row, Column c
         case Column::Format: return formatText(track);
         case Column::FileName: return track.fileName();
         case Column::Path: return trackFolder(track);
+        case Column::Rating:
+        case Column::Plays:
+        case Column::LastPlayed: {
+            const auto stats = listening_ ? listening_->stats(track.uri) : ListeningStats{};
+            if (column == Column::Plays) return QString::number(stats.plays);
+            if (column == Column::Rating) return QString(stats.rating, u'★') + QString(5 - stats.rating, u'☆');
+            return stats.last ? QDateTime::fromMSecsSinceEpoch(stats.last).toString(QStringLiteral("yyyy-MM-dd HH:mm")) : QString();
+        }
     }
     return {};
 }

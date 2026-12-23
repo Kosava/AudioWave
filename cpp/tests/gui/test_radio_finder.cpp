@@ -380,6 +380,15 @@ private slots:
         const QString path = tmp.filePath(QStringLiteral("favorites.json"));
         Favorites favorites(path);
         favorites.add(station);
+        const auto copy = tmp.filePath(QStringLiteral("export.json"));
+        favorites.exportFile(copy);
+        Favorites imported(tmp.filePath(QStringLiteral("import.json")));
+        QCOMPARE(imported.importFile(copy), 1);
+        QCOMPARE(imported.importFile(copy), 0);
+        QCOMPARE(imported.stations(), favorites.stations());
+        touch(copy, "broken");
+        QVERIFY_EXCEPTION_THROWN(imported.importFile(copy), std::runtime_error);
+        QCOMPARE(imported.size(), 1);
         Favorites again(path);
         QCOMPARE(again.stations(), QList<Station>{station});
         QVERIFY(again.contains(station));
@@ -602,6 +611,26 @@ private slots:
         rig.plugins->setEnabled(QStringLiteral("radio-finder"), true);
         QVERIFY(rig.plugin()->dock()->isVisible());
         QVERIFY(waitUntil([&] { return rig.panel()->model->rowCount() > 0; }, 5000));
+    }
+
+    void resultsAdaptToWidth() {
+        ResultsView view({});
+        QStandardItemModel model(1, 5);
+        view.setModel(&model);
+        const int unit = view.fontMetrics().averageCharWidth();
+        view.resize(35 * unit, 200);
+        view.show();
+        QTRY_VERIFY(view.isColumnHidden(4));
+        QVERIFY(view.isColumnHidden(2));
+        QVERIFY(view.isColumnHidden(3));
+        QVERIFY(!view.isColumnHidden(0));
+        QVERIFY(!view.isColumnHidden(1));
+        view.resize(44 * unit + 85, 200);
+        QTRY_VERIFY(!view.isColumnHidden(3));
+        QVERIFY(view.isColumnHidden(2));
+        view.resize(70 * unit + 150, 200);
+        QTRY_VERIFY(!view.isColumnHidden(4));
+        QVERIFY(!view.isColumnHidden(2));
     }
 
     void columnsResizeAndHeaderSorting() {

@@ -136,6 +136,9 @@ int PlaylistView::defaultWidth(Column column) const {
         case Column::Year: return metrics.horizontalAdvance(QStringLiteral("00000")) + 12;
         case Column::TrackNumber: return metrics.horizontalAdvance(QStringLiteral("Track")) + 16;
         case Column::Format: return metrics.horizontalAdvance(QStringLiteral("FLAC · 44.1 kHz")) + 12;
+        case Column::Rating: return metrics.horizontalAdvance(QStringLiteral("★★★★★")) + 18;
+        case Column::Plays: return ms(6);
+        case Column::LastPlayed: return metrics.horizontalAdvance(QStringLiteral("2000-12-31 23:59")) + 20;
         case Column::Path: return ms(16);
         default: return ms(8);
     }
@@ -481,12 +484,26 @@ void PlaylistView::keyPressEvent(QKeyEvent* event) {
     QTableView::keyPressEvent(event);
 }
 
+void PlaylistView::mousePressEvent(QMouseEvent* event) {
+    const auto index = indexAt(event->position().toPoint());
+    if (event->button() == Qt::LeftButton && index.column() == static_cast<int>(Column::Rating)) {
+        const int x = event->position().toPoint().x() - visualRect(index).left() - 3;
+        const int width = std::max(1, fontMetrics().horizontalAdvance(QStringLiteral("★")));
+        const int rating = std::clamp(x / width + 1, 1, 5);
+        emit ratingRequested(index.data(kEntryIdRole).toInt(), rating);
+        event->accept();
+        return;
+    }
+    QTableView::mousePressEvent(event);
+}
+
 void PlaylistView::mouseDoubleClickEvent(QMouseEvent* event) {
     // Direktno umesto preko `doubleClicked`, koji zavisi od stanja prethodnog pritiska
     // (pri uključenom prevlačenju ume da izostane).
     if (event->button() == Qt::LeftButton) {
         PlaylistFilterModel* rows = rowsModel();
         const QModelIndex index = indexAt(event->position().toPoint());
+        if (index.column() == static_cast<int>(Column::Rating)) return;
         const PlaylistEntry* entry = rows != nullptr && index.isValid() ? rows->entryAt(index.row()) : nullptr;
         if (entry != nullptr) {
             emit entryActivated(entry->entryId);

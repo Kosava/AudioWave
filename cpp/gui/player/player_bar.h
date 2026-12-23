@@ -50,6 +50,7 @@ public:
               CoverLoader* coverLoader = nullptr, NameHint nameHint = {});
 
     void refreshIcons();
+    void showOnlineCover(const QImage& image) { onCover(coverUri_, image); }
     // Prikaz stanja Shuffle i Repeat ("off" | "playlist" | "track") na dugmadima.
     void updateModes(bool shuffle, const QString& repeat);
     // Ponovo ispisuje naslov (npr. kad se u plejlisti promeni ime stanice).
@@ -71,6 +72,7 @@ public:
     QToolButton* stopButton = nullptr;
     QToolButton* nextButton = nullptr;
     QToolButton* shuffleButton = nullptr;
+    QToolButton* favoriteButton = nullptr;
     QToolButton* repeatButton = nullptr;
     VolumeControl* volume;
 

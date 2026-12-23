@@ -11,8 +11,24 @@
 #include <QTest>
 
 #include "dialogs/preferences_dialog.h"
+#include "dialogs/tag_editor.h"
+#include <QDialogButtonBox>
+#include <QMessageBox>
+#include <QProcess>
+#include <QStandardPaths>
+#include <QTimer>
 #include "gui_support.h"
+#include "http_support.h"
 #include "main_window.h"
+#include "library/home_view.h"
+#include "player/music_services.h"
+#include <QCheckBox>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QTabBar>
+#include <QListWidget>
+#include <QLineEdit>
+#include <QTreeWidget>
 #include "test_support.h"
 #include "themes/theme_manager.h"
 
@@ -144,6 +160,281 @@ class TestLibraryView : public QObject {
     Q_OBJECT
 
 private slots:
+    void serviceConsentAndRequests() {
+        Rig rig;
+        FakeHttpServer server([](const HttpRequest& r) {
+            HttpResponse response;
+            if (r.path == u"/listen") response.body = R"({"status":"ok"})";
+            else if (r.path == u"/search") response.body = R"({"recordings":[{"releases":[{"id":"cafefeed-0000-1234-0123-123456789abc","title":"Record"}]}]})";
+            else if (r.path.startsWith(QStringLiteral("/art/"))) {
+                response.contentType = "image/png";
+                response.body = QByteArray::fromBase64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+            } else if (r.query.value(QStringLiteral("method")) == u"auth.getToken") response.body = R"({"token":"temporary"})";
+            else if (r.query.value(QStringLiteral("method")) == u"auth.getSession") response.body = R"({"session":{"key":"session"}})";
+            else response.body = R"({"scrobbles":{"@attr":{"accepted":"1"}}})";
+            return response;
+        });
+        QVERIFY(!server.url().endsWith(QStringLiteral(":0")));
+        const auto base = server.url();
+        MusicServices services(rig.player.get(), rig.window->playerBar, rig.window.get(),
+            {base + QStringLiteral("/last"), base + QStringLiteral("/listen"), base + QStringLiteral("/search"), base + QStringLiteral("/art/")});
+        Listen listen{QStringLiteral("A & B"), QStringLiteral("Život"), QStringLiteral("Record"), 1700000000, 120000, false};
+        QVERIFY(!listen.eligible(59999));
+        QVERIFY(listen.eligible(60000));
+        listen.duration = 30000;
+        QVERIFY(!listen.eligible(30000));
+        listen.duration = 600000;
+        QVERIFY(listen.eligible(240000));
+        services.submit(listen);
+        QTest::qWait(30);
+        QVERIFY(server.requests.isEmpty());
+        services.findChild<QLineEdit*>(QStringLiteral("listenToken"))->setText(QStringLiteral("test-token"));
+        services.findChild<QCheckBox*>(QStringLiteral("listenEnabled"))->setChecked(true);
+        services.findChild<QLineEdit*>(QStringLiteral("lastApiKey"))->setText(QStringLiteral("key"));
+        services.findChild<QLineEdit*>(QStringLiteral("lastSecret"))->setText(QStringLiteral("private-secret"));
+        QSignalSpy authorization(&services, &MusicServices::authorizationRequested);
+        services.findChild<QPushButton*>(QStringLiteral("lastAuthorize"))->click();
+        QTRY_COMPARE(authorization.size(), 1);
+        services.findChild<QPushButton*>(QStringLiteral("lastComplete"))->click();
+        QTRY_VERIFY(services.findChild<QCheckBox*>(QStringLiteral("lastEnabled"))->isChecked());
+        services.submit(listen);
+        QTRY_COMPARE(server.requests.size(), 4);
+        for (const auto& r : server.requests) {
+            QVERIFY(!r.target.contains(QStringLiteral("private-secret")));
+            QVERIFY(!r.body.contains("private-secret"));
+            if (r.path == u"/listen") {
+                QCOMPARE(r.headers.value(QStringLiteral("authorization")), QStringLiteral("Token test-token"));
+                const auto record = QJsonDocument::fromJson(r.body).object().value(u"payload").toArray().first().toObject();
+                QCOMPARE(record.value(u"track_metadata").toObject().value(u"track_name").toString(), listen.title);
+            } else if (r.method == u"POST") {
+                QVERIFY(r.body.contains("method=track.scrobble"));
+                QVERIFY(r.body.contains("artist=A%20%26%20B"));
+                QVERIFY(r.body.contains("api_sig="));
+                QVERIFY(!r.headers.contains(QStringLiteral("authorization")));
+            }
+        }
+        services.findChild<QCheckBox*>(QStringLiteral("onlineArtwork"))->setChecked(true);
+        const auto uri = QStringLiteral("/music/test.flac");
+        auto id = rig.controller->playUri(uri);
+        rig.engine.startTrack(id, uri, 120000, true, listen.title, listen.artist, listen.album);
+        rig.controller->poll();
+        QTRY_COMPARE(server.requests.size(), 6);
+        QTRY_VERIFY(!rig.window->playerBar->coverLabel->isHidden());
+        QVERIFY(!server.requests[4].target.contains(QStringLiteral("test.flac")));
+    }
+
+    void musicBrainzRecordingChoices() {
+        const auto options = musicBrainzResults(R"({"recordings":[{"title":"Live","artist-credit":[
+            {"name":"A","joinphrase":" & "},{"name":"B"}],"releases":[
+            {"title":"Concert","date":"2002-01-07"},{"title":"Reissue","date":"2017"}]}]})");
+        QCOMPARE(options.size(), 2);
+        QCOMPARE(options[0].artist, QStringLiteral("A & B"));
+        QCOMPARE(options[0].year.value_or(0), 2002);
+        QCOMPARE(options[1].album, QStringLiteral("Reissue"));
+        QVERIFY(musicBrainzResults("invalid").isEmpty());
+    }
+
+    void musicBrainzLookupDialog() {
+        FakeHttpServer server([](const HttpRequest&) {
+            return HttpResponse{200, R"({"recordings":[{"title":"Match","artist-credit":[{"name":"Artist"}],
+                "releases":[{"title":"Album","date":"2003"}]}]})", "application/json", {}};
+        });
+        QVERIFY(!server.url().endsWith(QStringLiteral(":0")));
+        QTemporaryDir tmp;
+        const auto path = writeWav(tmp.filePath(QStringLiteral("private.wav")), 1.0);
+        QString album;
+        QTimer::singleShot(0, [&] {
+            auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+            if (!dialog) return;
+            QTimer::singleShot(4000, dialog, &QDialog::reject);
+            auto* combo = dialog->findChild<QComboBox*>(QStringLiteral("musicBrainzResults"));
+            dialog->findChild<QLineEdit*>(QStringLiteral("TITLE"))->setText(QStringLiteral("Song"));
+            auto* poll = new QTimer(dialog);
+            connect(poll, &QTimer::timeout, dialog, [&, dialog, combo] {
+                if (combo->count() < 2) return;
+                emit combo->activated(1);
+                album = dialog->findChild<QLineEdit*>(QStringLiteral("ALBUM"))->text();
+                dialog->reject();
+            });
+            poll->start(20);
+            dialog->findChild<QPushButton*>(QStringLiteral("musicBrainzSearch"))->click();
+        });
+        QVERIFY(editAudioFiles(nullptr, {path}, server.url()).isEmpty());
+        QCOMPARE(album, QStringLiteral("Album"));
+        QCOMPARE(server.requests.size(), 1);
+        QCOMPARE(server.requests.first().path, QStringLiteral("/ws/2/recording/"));
+        QVERIFY(!server.requests.first().target.contains(QStringLiteral("private.wav")));
+    }
+
+    void batchTagDialog() {
+        const auto ffmpeg = QStandardPaths::findExecutable(QStringLiteral("ffmpeg"));
+        if (ffmpeg.isEmpty()) QSKIP("ffmpeg CLI not installed");
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const auto first = tmp.filePath(QStringLiteral("a.flac"));
+        const auto second = tmp.filePath(QStringLiteral("b.flac"));
+        QCOMPARE(QProcess::execute(ffmpeg, {QStringLiteral("-loglevel"), QStringLiteral("error"),
+            QStringLiteral("-f"), QStringLiteral("lavfi"), QStringLiteral("-i"), QStringLiteral("sine=duration=0.25"),
+            QStringLiteral("-metadata"), QStringLiteral("title=Original"), first}), 0);
+        QVERIFY(QFile::copy(first, second));
+        QTimer::singleShot(0, [] {
+            auto* dialog = QApplication::activeModalWidget();
+            if (!dialog) return;
+            dialog->findChild<QLineEdit*>(QStringLiteral("ARTIST"))->setText(QStringLiteral("New artist"));
+            QTimer::singleShot(0, [] {
+                if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget()))
+                    box->button(QMessageBox::Yes)->click();
+            });
+            dialog->findChild<QDialogButtonBox*>()->button(QDialogButtonBox::Save)->click();
+        });
+        const auto changes = editAudioFiles(nullptr, {first, second});
+        QCOMPARE(changes.size(), 2);
+        for (const auto& tags : changes) {
+            QCOMPARE(tags.artist, QStringLiteral("New artist"));
+            QCOMPARE(tags.title, QStringLiteral("Original"));
+        }
+    }
+
+    void listeningDataSurvivesRestart() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const auto path = tmp.filePath(QStringLiteral("listening.json"));
+        Listening log(path);
+        auto first = Track::fromUri(QStringLiteral("/music/first.flac"));
+        first->album = QStringLiteral("Album");
+        auto second = Track::fromUri(QStringLiteral("/music/second.flac"));
+        second->album = first->album;
+        auto radio = Track::fromUri(QStringLiteral("https://example.org/radio"));
+        QVERIFY(log.record(*first));
+        QVERIFY(log.record(*second));
+        QVERIFY(log.record(*first));
+        QVERIFY(log.record(*radio));
+        QVERIFY(log.mark(*first, true, 5));
+        QVERIFY(log.mark(*second, false, 3));
+        QVERIFY(!log.mark(*second, true, 6));
+        Listening reopened(path);
+        QCOMPARE(reopened.items(Listening::History).size(), 4);
+        QCOMPARE(reopened.items(Listening::Home).size(), 2);
+        QCOMPARE(reopened.items(Listening::Radio).size(), 1);
+        QCOMPARE(reopened.items(Listening::MostPlayed).first().plays, 2);
+        QCOMPARE(reopened.items(Listening::TopRated).size(), 1);
+        QVERIFY(reopened.clearHistory());
+        Listening cleared(path);
+        QVERIFY(cleared.items(Listening::History).isEmpty());
+        QCOMPARE(cleared.items(Listening::Favorites).first().rating, 5);
+        QVERIFY(cleared.mark(*first, false, 0));
+        QVERIFY(cleared.items(Listening::Favorites).isEmpty());
+        touch(path, "broken");
+        Listening broken(path);
+        QVERIFY(!broken.record(*radio));
+        QCOMPARE(readText(path), QStringLiteral("broken"));
+    }
+
+    void savedRulesAndHistoryEdits() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        const auto path = tmp.filePath(QStringLiteral("listening.json"));
+        Listening log(path);
+        auto track = Track::fromUri(QStringLiteral("/music/solo.flac"));
+        track->artist = QStringLiteral("Luna");
+        auto station = Track::fromUri(QStringLiteral("https://example.org/live"));
+        station->title = QStringLiteral("Luna FM");
+        QVERIFY(log.record(*track));
+        QVERIFY(log.record(*station));
+        QVERIFY(log.record(*track));
+        QVERIFY(log.mark(*track, true, 4));
+        QVERIFY(log.mark(*station, true, 5));
+        SmartRule rule{QStringLiteral("Local picks"), QStringLiteral("lUnA"), 4, 2, true, 1};
+        QVERIFY(log.setRule(0, rule));
+        Listening saved(path);
+        QCOMPARE(saved.rules().size(), 1);
+        QCOMPARE(saved.items(Listening::Custom, saved.rules().first()).size(), 1);
+        QCOMPARE(saved.stats(track->uri).plays, 2);
+        QVERIFY(saved.stats(track->uri).last > 0);
+        QVERIFY(saved.removeEvent(2));
+        QVERIFY(!saved.removeEvent(2));
+        QCOMPARE(saved.stats(track->uri).plays, 1);
+        QVERIFY(saved.items(Listening::Custom, saved.rules().first()).isEmpty());
+        rule.source = 2;
+        rule.plays = 1;
+        QVERIFY(saved.setRule(0, rule));
+        const auto matches = saved.items(Listening::Custom, saved.rules().first());
+        QCOMPARE(matches.size(), 1);
+        QCOMPARE(matches.first().track->uri, station->uri);
+        QVERIFY(saved.removeRule(0));
+        QVERIFY(Listening(path).rules().isEmpty());
+    }
+
+    void filteredHistoryRemoval() {
+        QTemporaryDir tmp;
+        QVERIFY(tmp.isValid());
+        HomeView home(tmp.filePath(QStringLiteral("log.json")), nullptr);
+        home.record(*Track::fromUri(QStringLiteral("/music/one.mp3")));
+        home.record(*Track::fromUri(QStringLiteral("/music/two.mp3")));
+        home.openHistory();
+        home.show();
+        auto* search = home.findChild<QLineEdit*>(QStringLiteral("historySearch"));
+        QVERIFY(search);
+        search->setText(QStringLiteral("ONE"));
+        auto* table = home.findChild<QTreeWidget*>();
+        QCOMPARE(table->topLevelItemCount(), 1);
+        auto* remove = home.findChild<QPushButton*>(QStringLiteral("removeHistoryEvent"));
+        QVERIFY(remove);
+        remove->click();
+        QCOMPARE(table->topLevelItemCount(), 0);
+        search->clear();
+        QCOMPARE(table->topLevelItemCount(), 1);
+        QCOMPARE(table->topLevelItem(0)->text(0), QStringLiteral("two"));
+        home.hide();
+        QCOMPARE(table->topLevelItemCount(), 0);
+    }
+
+    void homeFollowsPlayback() {
+        Rig rig;
+        auto* home = rig.window->findChild<HomeView*>();
+        QVERIFY(home);
+        const auto list = rig.manager->playlists().first();
+        const auto uri = rig.music + QStringLiteral("/Queen/Opera/01.flac");
+        list->addTracks({Track::fromUri(uri)});
+        rig.player->playEntry(list, list->at(0).entryId);
+        QTest::keyClick(rig.window.get(), Qt::Key_H, Qt::ControlModifier);
+        QTRY_VERIFY(home->isVisible());
+        auto* table = home->findChild<QTreeWidget*>();
+        QVERIFY(table);
+        QCOMPARE(table->topLevelItemCount(), 0);
+        rig.engine.startTrack(rig.engine.lastCall(QStringLiteral("open"))->args.at(1).toULongLong(), uri);
+        rig.controller->poll();
+        QCOMPARE(table->topLevelItemCount(), 1);
+        auto* heart = rig.window->playerBar->favoriteButton;
+        QVERIFY(heart->isEnabled());
+        heart->click();
+        QVERIFY(home->data()->stats(uri).favorite);
+        home->openHome();
+        auto* cards = home->findChild<QListWidget*>();
+        QVERIFY(cards);
+        QCOMPARE(cards->count(), 1);
+        emit cards->itemActivated(cards->item(0));
+        const auto album = rig.playlistNamed(QStringLiteral("Library"));
+        QVERIFY(album);
+        QCOMPARE(album->size(), 3);
+        emit home->backRequested();
+        QVERIFY(!home->isVisible());
+        QCOMPARE(cards->count(), 0);
+        rig.manager->setActive(list);
+        auto* view = rig.window->view();
+        view->setCompact(false);
+        view->setColumnLayout({Column::Title, Column::Rating, Column::Plays, Column::LastPlayed});
+        const auto index = view->model()->index(0, static_cast<int>(Column::Rating));
+        const auto cell = view->visualRect(index);
+        QVERIFY(!cell.isEmpty());
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, Qt::NoModifier,
+                          QPoint(cell.left() + 4 + 3 * view->fontMetrics().horizontalAdvance(QStringLiteral("★")), cell.center().y()));
+        QCOMPARE(home->data()->stats(uri).rating, 4);
+        QCOMPARE(index.data().toString(), QStringLiteral("★★★★☆"));
+        QCOMPARE(index.siblingAtColumn(static_cast<int>(Column::Plays)).data().toString(), QStringLiteral("1"));
+        QVERIFY(!index.siblingAtColumn(static_cast<int>(Column::LastPlayed)).data().toString().isEmpty());
+    }
+
     void libraryActionSwitchesTheView() {
         Rig rig;
         QVERIFY(rig.window->actLibrary != nullptr);
@@ -383,6 +674,18 @@ private slots:
                 p.end();
                 img.save(rig.music + u'/' + QString::fromLatin1(folders[i]) + QStringLiteral("/cover.jpg"));
             }
+            auto* home = rig.window->findChild<HomeView*>();
+            for (const auto& song : kSongs) {
+                auto track = Track::fromUri(rig.music + u'/' + QString::fromUtf8(song.file));
+                track->artist = QString::fromUtf8(song.artist);
+                track->album = QString::fromUtf8(song.album);
+                home->record(*track);
+            }
+            QTest::keyClick(rig.window.get(), Qt::Key_Home, Qt::AltModifier);
+            QTRY_VERIFY(home->isVisible());
+            rig.covers->wait();
+            QTest::qWait(200);
+            QVERIFY(rig.window->grab().save(QStringLiteral("%1/home-%2.png").arg(dir, QString::fromLatin1(themeId))));
             rig.window->showLibrary(true);
             QApplication::processEvents();
             QTest::qWait(100);

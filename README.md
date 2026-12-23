@@ -1,5 +1,7 @@
 # AudioWave
 
+**0.8.0 · Testing on main** — Open Audio Studio with **Ctrl+Shift+A**. All 24 configured Linux test groups passed. The separate Catch2 suite, physical DAC output and Windows playback still need verification. See the [test checklist and roadmap](TODO.md) (Serbian).
+
 **A modular desktop audio player inspired by Winamp and AIMP**, for Linux (X11 and Wayland) and Windows 10/11:
 tabbed playlists, an album library, internet radio with more than 50,000 stations, an equalizer, gapless playback
 and crossfade, song lyrics, themes and plugins.
@@ -17,6 +19,38 @@ TagLib for tags, SQLite for the cache, and QtDBus for the tray icon, MPRIS and n
 ![AudioWave — Midnight theme, Radio Finder and a station playing](docs/screenshots/main-midnight.png)
 
 ## Features
+
+**Audio Studio (0.8.0)**
+
+Open **View → Audio Studio** with **Ctrl+Shift+A**. Choose spectrum, VU meters, waveform or stereo phase. The 10-band parametric EQ is independent of the graphic EQ. Save frequency, gain, Q and preamp settings as profiles.
+
+Output settings apply after restart. Exclusive PCM16 uses ALSA hardware (for example `hw:0,0`) or WASAPI. Use stereo 16-bit PCM or FLAC matching the device rate. DSP is bypassed. Unchanged samples require unmuted 100% volume. Check amplifier gain first. Hardware processing is outside the player’s control.
+
+**Radio and online services (0.7.0)**
+- Play a station, choose Playback → Internet Radio → Record radio and select a folder. Stop with REC on the status bar. Stopping playback or switching stations also ends recording.
+- Recordings are 16-bit stereo PCM WAV at the output device rate (about 690 MB per hour at 48 kHz), before EQ, volume and mute. Files roll over at approximately 2 GB. Existing recordings are never overwritten.
+- Split recording by song (ICY) starts a file on each title change. Timing depends on the station. Without titles, recording continues in the same file.
+- Playback → Internet Radio → Radio history lets you search or clear the latest 1,000 station names, timestamps and titles in local `radio-history.json`.
+- Radio Finder → ⋯ imports and exports AudioWave favorites JSON. Existing station IDs and URLs are skipped.
+- Playback → Music Services enables optional integrations for this session. For [Last.fm](https://www.last.fm/api/account/create), enter your application API key and shared secret, authorize in the browser, then choose Finish sign-in. For [ListenBrainz](https://listenbrainz.org/settings/), enter your user token and check Submit listens. Disconnect services clears the credentials. AudioWave does not save them to disk.
+- Submissions contain artist, song, album when available and start time. Tracks over 30 seconds are submitted after half the duration or four minutes, whichever comes first. Radio requires four minutes with the same “Artist - Title” metadata. Failed submissions are not queued.
+- Optional artwork lookup sends artist and title to MusicBrainz and requests release art from Cover Art Archive. The player shows the image without modifying audio files.
+
+**Collection tools (0.6.0)**
+- Select local playlist files and press Alt+T, or right-click an album or track in the library and choose Edit Tags. Saving edits the audio files. Only checked fields change across the listed files. An empty checked field removes its value.
+- Choose cover embeds a front image (JPEG or PNG up to 16 MiB and 32 megapixels, TagLib 2). Format support varies. MP3 and FLAC have been tested.
+- For a single file, Search MusicBrainz sends the title and artist to [MusicBrainz](https://musicbrainz.org/) on request. Choose a release, review the proposed fields and click Save.
+- Each file is staged separately. AudioWave keeps a full original in the hidden `.audiowave-backups` folder beside the track and verifies it before replacement. Allow space for full copies. Restore backup works when the name and contents match an earlier edit. Cancelling a batch keeps completed edits. Backups are retained until manually removed.
+- Edit → Find Duplicate Files compares library and active playlist files by size and SHA-256. Different tags or encodings count as different files. Double-click to open the folder. No files are deleted.
+- The library watches music folders and subfolders. An additional scan every five minutes covers in-place edits and missed events.
+
+**Listening and ratings (0.5.1)**
+- View → Home (Alt+Home) shows up to 24 recent albums and stations with artwork. Double-click to play a library album, station or individual track outside the library.
+- Use the heart on the player bar to toggle the current favorite. Right-click a playlist entry to favorite or rate it. Choose Unrated to remove a rating.
+- In column mode, right-click the header to enable Rating, Plays and Last played. Click a star to set the rating.
+- View → Listening History (Ctrl+H) searches the last 1,000 playback starts. Remove deletes one play. Counts and dates reflect the remaining history.
+- Smart Playlists includes 4–5 star tracks, the 50 most played items and recent stations. Choose + New to combine title, artist or album text, minimum stars, play count, source and favorite status. All conditions must match. Rules cover history, rated items and favorites. Edit and Delete manage saved rules.
+- Data stays in `listening.json` beside `library.db`, including paths and full station URLs. Clear history resets the log and play counts while preserving ratings and favorites.
 
 **Playback**
 - Every format FFmpeg knows: MP3, FLAC, Ogg Vorbis, Opus, AAC/M4A, ALAC, WAV, APE, WavPack, WMA… and HTTP streams.
@@ -90,8 +124,8 @@ TagLib for tags, SQLite for the cache, and QtDBus for the tray icon, MPRIS and n
   hard to read.
 
 **Plugins** (Plugins → Plugin Manager)
-- **Live:** turn plugins on and off without restarting. A failing plugin does not take the player down, and you
-  can write your own against a public API.
+- **Live:** turn plugins on and off without restarting. You can write plugins using the public API.
+  Native plugins run inside the player and can crash it.
 - **Internet Radio Finder** (Ctrl+Shift+R): search more than 50,000 stations from the
   [Radio Browser](https://www.radio-browser.info) directory by name, country, genre and format, with favorites,
   sorting by clicking a column header, and Station Info (right-click): the directory's data and what the station
@@ -204,7 +238,7 @@ A step-by-step guide (in Serbian): [`packaging/windows/UPUTSTVO.md`](packaging/w
 3. From the Start menu open **MSYS2 UCRT64** (not "MSYS2 MSYS") and run:
 
    ```bash
-   cd /c/src/audiowave-0.4.1
+   cd /c/src/audiowave-0.8.0
    bash packaging/windows/build-msys2.sh
    ```
 
@@ -321,9 +355,18 @@ The folders keep the name `audiowave-next` from before the rename, so nothing ha
 | Icons in theme colors | `~/.cache/audiowave-next/theme-assets/` (made automatically) |
 | Single-instance socket | `$XDG_RUNTIME_DIR/audiowave.sock` |
 
-The session keeps each playlist in its own file, separate from your M3U8 file. So quitting the app never loses
-changes, and your file only changes when you save it. If there are unsaved changes, that is remembered across
-restarts too (the • mark in the status bar).
+The session stores each playlist in a separate `.awpl` file. Your M3U8 file changes only when you save it.
+The • mark in the status bar indicates unsaved changes across restarts.
+
+**Automatic recovery.** If the index is missing or corrupt, AudioWave opens readable session
+playlists in filename order and marks them as modified. The original tab order, current track
+and links to external playlists cannot be inferred. Save recovered lists under new names.
+A valid empty session stays empty. An unsupported index version skips automatic recovery.
+
+Before replacing a damaged, unsupported or partially loaded index, AudioWave copies it to
+`session-recovery-<uuid>.json`. If copying fails, session saving stops to protect the original.
+For manual recovery, close the player, copy the session folder elsewhere and open the desired
+`.awpl` files from the copy.
 
 A damaged `config.json` is renamed to `config.json.broken-<time>`, and the app starts with default values.
 

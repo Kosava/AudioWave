@@ -10,7 +10,7 @@
 # podešavanja ostaju u ~/.config/audiowave-next i ostalim audiowave-next folderima.
 
 pkgname=audiowave
-pkgver=0.4.1
+pkgver=0.8.0
 pkgrel=1
 pkgdesc="Modular desktop audio player inspired by Winamp and AIMP, with tabbed playlists and internet radio"
 arch=('x86_64' 'aarch64')

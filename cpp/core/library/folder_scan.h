@@ -20,6 +20,7 @@ namespace aw {
 struct ScanStats {
     int found = 0;
     int skipped = 0;        // nepodržani fajlovi koje je korisnik izričito dodao
+    QStringList directories;
     QStringList errors;     // nečitljivi folderi i plejliste
 };
 

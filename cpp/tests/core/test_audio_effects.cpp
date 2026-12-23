@@ -1,3 +1,6 @@
+#include "decoder.h"
+#include "dsp.h"
+#include <QtEndian>
 // cpp/tests/core/test_audio_effects.cpp
 // ReplayGain, crossfade i ExtraStereo u jezgru (izbori korisnika → engine, pravila za album),
 // podešavanja u config.json i talas pesme za progress bar (analiza, keš, servis).
@@ -78,6 +81,44 @@ class TestAudioEffects : public QObject {
     Q_OBJECT
 
 private slots:
+    void directPcmAndParametricResponse() {
+        for (int i = -32768; i <= 32767; ++i) QCOMPARE(int(pcm16_sample(i / 32768.f)), i);
+        QTemporaryDir tmp;
+        QString path = writeTwoLevelWav(tmp.filePath(QStringLiteral("sample.wav")), 1, .9, .2);
+        Decoder decoder(22050, 2);
+        decoder.require_pcm16(true);
+        QVERIFY(decoder.open(path.toStdString(), {}, 1000, 1000).empty());
+        QFile file(path);
+        QVERIFY(file.open(QIODevice::ReadOnly));
+        const auto bytes = file.readAll();
+        float data[1024];
+        int offset = 44;
+        while (auto count = decoder.read(data, 512)) {
+            QVERIFY(count > 0 && offset + count * 4 <= bytes.size());
+            for (int i = 0; i < count * 2; ++i, offset += 2)
+                QCOMPARE(pcm16_sample(data[i]), qFromLittleEndian<qint16>(bytes.constData() + offset));
+        }
+        QCOMPARE(offset, bytes.size());
+        Decoder mismatch(48000, 2);
+        mismatch.require_pcm16(true);
+        QVERIFY(!mismatch.open(path.toStdString(), {}, 1000, 1000).empty());
+        EqSettings eq;
+        eq.enabled = true;
+        eq.frequencies[0] = 1500;
+        eq.gains_db[0] = 6;
+        QVERIFY(std::abs(Equalizer::response_db(eq, 1500, 48000) - 6) < .01);
+        float wide = Equalizer::response_db(eq, 1200, 48000);
+        eq.quality[0] = 9;
+        QVERIFY(Equalizer::response_db(eq, 1200, 48000) < wide);
+        AppConfig cfg, restored;
+        cfg.playback.direct = true;
+        cfg.playback.outputRate = 96000;
+        cfg.playback.periodMs = 12;
+        cfg.playback.bufferMs = 900;
+        restored.merge(cfg.toJson());
+        QVERIFY(restored.playback == cfg.playback);
+    }
+
     // ---- pravila ------------------------------------------------------------------------
     void replayGainOptionsBecomeEngineSettings() {
         ReplayGainOptions o;

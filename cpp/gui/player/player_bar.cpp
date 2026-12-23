@@ -95,6 +95,14 @@ PlayerBar::PlayerBar(PlaybackController* controller, IconProvider* icons, const 
     modes->setSpacing(6);
     modes->addWidget(shuffleButton);
     modes->addWidget(repeatButton);
+    favoriteButton = new QToolButton(this);
+    favoriteButton->setObjectName(QStringLiteral("favoriteTrack"));
+    favoriteButton->setText(QStringLiteral("♡"));
+    favoriteButton->setAutoRaise(true);
+    favoriteButton->setFixedSize(34, 34);
+    favoriteButton->setStyleSheet(QStringLiteral("font-size: 21px; border-radius: 17px;"));
+    favoriteButton->hide();
+    modes->addWidget(favoriteButton);
     modes->addStretch(1);
     auto* center = new QHBoxLayout;
     center->setSpacing(12);
@@ -130,7 +138,10 @@ PlayerBar::PlayerBar(PlaybackController* controller, IconProvider* icons, const 
     connect(controller_, &PlaybackController::positionChanged, this, &PlayerBar::onPosition);
     connect(controller_, &PlaybackController::durationChanged, this, &PlayerBar::onDuration);
     connect(controller_, &PlaybackController::trackChanged, this, &PlayerBar::onTrack);
-    connect(controller_, &PlaybackController::streamTitleChanged, this, [this] { showTrackText(); });
+    connect(controller_, &PlaybackController::streamTitleChanged, this, [this] {
+        if (coverUri_.isEmpty()) onCover({}, {});
+        showTrackText();
+    });
     connect(controller_, &PlaybackController::volumeChanged, volume, &VolumeControl::setVolume);
     connect(controller_, &PlaybackController::mutedChanged, volume, &VolumeControl::setMuted);
     seekSlider->setLevelSource([this] { return controller_->outputLevel(); });
@@ -366,6 +377,7 @@ void PlayerBar::onTrack(const EngineTrackInfo& info) {
             coverLabel->hide();
             coverBalance_->hide();
         } else if (coverLoader_ != nullptr) {
+            onCover(coverUri_, {});
             coverLoader_->request(coverUri_);
         }
     }

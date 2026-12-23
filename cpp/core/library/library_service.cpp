@@ -36,6 +36,16 @@ QStringList topFolders(const QStringList& folders) {
 LibraryService::LibraryService(MetadataReader* reader, QString dbPath, QObject* parent)
     : QObject(parent), reader_(reader), dbPath_(std::move(dbPath)), catalog_(LibraryCatalog::build({})) {
     qRegisterMetaType<aw::LibraryScanStats>();
+    debounce_.setSingleShot(true);
+    debounce_.setInterval(900);
+    connect(&watcher_, &QFileSystemWatcher::directoryChanged, this, [this] { debounce_.start(); });
+    connect(&debounce_, &QTimer::timeout, this, [this] {
+        if (scanning_) debounce_.start();
+        else if (!folders_.isEmpty()) rescan();
+    });
+    // In-place edits and directories beyond the OS watch limit.
+    periodic_.setInterval(5 * 60 * 1000);
+    connect(&periodic_, &QTimer::timeout, this, [this] { if (!scanning_) rescan(); });
     pool_.setMaxThreadCount(1);
     pool_.setThreadPriority(QThread::LowPriority);
 }
@@ -52,7 +62,14 @@ void LibraryService::setFolders(const QStringList& folders, bool scan) {
         if (!c.isEmpty() && !clean.contains(c)) clean.append(c);
     }
     if (clean == folders_ && catalog_ && !catalog_->empty()) return;
+    debounce_.stop();
+    if (!watcher_.directories().isEmpty()) watcher_.removePaths(watcher_.directories());
     folders_ = clean;
+    if (folders_.isEmpty()) periodic_.stop();
+    else {
+        periodic_.start();
+        watcher_.addPaths(folders_);
+    }
     start(scan);
 }
 
@@ -118,6 +135,7 @@ void LibraryService::start(bool scan) {
                         if (paths.size() % 500 == 0) progress(stats.files + static_cast<int>(paths.size()), 0, 0);
                         return !flag->load();
                     });
+                    stats.directories += found.directories;
                     stats.errors += found.errors;
                     stats.files += static_cast<int>(paths.size());
                     // 2. Nepromenjeni fajlovi su već u kešu; čitaju se samo novi i izmenjeni.
@@ -183,7 +201,17 @@ void LibraryService::start(bool scan) {
 void LibraryService::deliver(quint64 job, const CatalogPtr& catalog, const LibraryScanStats& stats, bool scanned) {
     --pendingJobs_;
     if (job != job_) return;   // zamenio ga je noviji posao
-    if (scanned) scanning_ = false;
+    if (scanned) {
+        scanning_ = false;
+        const auto current = watcher_.directories();
+        const QSet<QString> watched(current.cbegin(), current.cend());
+        QSet<QString> desired(stats.directories.cbegin(), stats.directories.cend());
+        desired.unite(QSet<QString>(folders_.cbegin(), folders_.cend()));
+        const auto removed = (watched - desired).values();
+        const auto added = (desired - watched).values();
+        if (!removed.isEmpty()) watcher_.removePaths(removed);
+        if (!added.isEmpty()) watcher_.addPaths(added);
+    }
     if (catalog) {
         catalog_ = catalog;
         emit catalogChanged();

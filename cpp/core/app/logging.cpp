@@ -47,7 +47,9 @@ void rotateLocked(LogState& s) {
     }
     QFile::rename(s.path, s.path + QStringLiteral(".1"));
     s.file.setFileName(s.path);
-    s.file.open(QIODevice::Append | QIODevice::Text);
+    if (!s.file.open(QIODevice::Append | QIODevice::Text)) {
+        std::fprintf(stderr, "file logging disabled after rotation: %s\n", qPrintable(s.file.errorString()));
+    }
 }
 
 void handler(QtMsgType type, const QMessageLogContext& context, const QString& message) {
@@ -64,8 +66,10 @@ void handler(QtMsgType type, const QMessageLogContext& context, const QString& m
         std::fflush(stderr);
         if (s.file.isOpen()) {
             if (s.file.size() + line.size() > kLogFileBytes) rotateLocked(s);
-            s.file.write(line);
-            s.file.flush();
+            if (s.file.isOpen()) {
+                s.file.write(line);
+                s.file.flush();
+            }
         }
     }
     if (type == QtFatalMsg) std::abort();

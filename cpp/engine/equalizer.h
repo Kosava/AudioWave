@@ -21,6 +21,12 @@ namespace aw {
 struct EqSettings {
     static constexpr int kBands = 10;
     bool enabled = false;
+    std::array<float, kBands> frequencies{31.25f, 62.5f, 125, 250, 500, 1000, 2000, 4000, 8000, 16000};
+    std::array<float, kBands> quality = [] {
+        std::array<float, kBands> q;
+        q.fill(1.41421356f);
+        return q;
+    }();
     float preamp_db = 0.0f;                  // -24 .. +24
     std::array<float, kBands> gains_db{};    // -24 .. +24 per band
 };
@@ -78,7 +84,7 @@ public:
     void process(float* frames, std::size_t count) noexcept;
 
     // Peaking filter for one band (RBJ cookbook, constant Q of one octave).
-    static Biquad peaking(float freq, float gain_db, float rate);
+    static Biquad peaking(float freq, float gain_db, float rate, float quality = 1.41421356f);
     // Magnitude response in dB of the given settings at `freq` (for tests and UI).
     static float response_db(const EqSettings& settings, float freq, float rate);
 

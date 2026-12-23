@@ -84,6 +84,7 @@ public:
     // How long FFmpeg itself keeps retrying a dropped HTTP connection before read()
     // reports an error (seconds, applied by the next open()). The engine adds its own,
     // slower reconnect on top for internet radio.
+    void require_pcm16(bool enabled) noexcept { direct_ = enabled; }
     void set_http_retry_max_s(int seconds) noexcept { http_retry_max_s_ = seconds; }
 
     // Network streams only: the "now playing" title when it changed since the last
@@ -109,6 +110,7 @@ private:
     std::string tag(const char* key) const;
     std::string avio_option(const char* name) const;
 
+    bool direct_ = false;
     const int out_rate_;
     const int out_channels_;
 

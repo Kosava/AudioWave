@@ -13,6 +13,8 @@
 #include <memory>
 
 #include <QMetaType>
+#include <QFileSystemWatcher>
+#include <QTimer>
 #include <QObject>
 #include <QStringList>
 #include <QThreadPool>
@@ -23,6 +25,7 @@
 namespace aw {
 
 struct LibraryScanStats {
+    QStringList directories;
     int files = 0;      // audio fajlova u folderima
     int read = 0;       // novih ili izmenjenih (pročitani tagovi)
     int removed = 0;    // nestalih iz foldera (obrisani iz keša)
@@ -62,6 +65,9 @@ private:
     void start(bool scan);
     void deliver(quint64 job, const CatalogPtr& catalog, const LibraryScanStats& stats, bool scanned);
 
+    QFileSystemWatcher watcher_;
+    QTimer debounce_;
+    QTimer periodic_;
     MetadataReader* reader_;
     QString dbPath_;
     QStringList folders_;

@@ -96,6 +96,7 @@ public:
     virtual QList<OutputDevice> devices() const = 0;
     virtual QString deviceName() const = 0;
     virtual QString backendName() const = 0;
+    virtual Engine* captureEngine() { return nullptr; }
     virtual void shutdown() = 0;
 };
 
@@ -108,6 +109,10 @@ struct NativeEngineOptions {
     QString backend = QStringLiteral("auto");   // "auto" ili "null" (bez zvuka, za testove)
     QString device;                             // prazno = podrazumevani uređaj sistema
     int bufferMs = 500;
+    int outputRate = 0;
+    int periodMs = 0;
+    bool direct = false;
+    QString alsaHw = QStringLiteral("hw:0,0");
     int reconnectAttempts = 5;
     int reconnectDelayMs = 1000;
     int httpRetryMaxS = 5;
@@ -119,6 +124,7 @@ public:
     // Baca EngineUnavailableError ako audio izlaz ne može da se otvori.
     explicit NativeAudioEngine(const NativeEngineOptions& options = {});
     ~NativeAudioEngine() override;
+    Engine* captureEngine() override { return engine_.get(); }
 
     void open(const QString& uri, quint64 requestId, bool autoplay = true) override;
     void enqueueNext(const QString& uri, quint64 requestId, bool allowCrossfade) override;

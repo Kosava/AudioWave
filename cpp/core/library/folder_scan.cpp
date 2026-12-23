@@ -65,6 +65,7 @@ bool walk(const QString& directory, bool recursive, const std::atomic<bool>* can
         stats.errors.append(directory + QStringLiteral(": permission denied"));
         return true;
     }
+    stats.directories.append(directory);
     std::vector<Named> files;
     std::vector<Named> folders;
     const QFileInfoList entries = dir.entryInfoList(QDir::Files | QDir::Dirs | QDir::NoDotAndDotDot);   // bez skrivenih
@@ -94,6 +95,7 @@ bool walk(const QString& directory, bool recursive, const std::atomic<bool>* can
         return true;
     }
 
+    stats.directories.append(directory);
     std::vector<Named> files;
     std::vector<Named> folders;
     while (const dirent* entry = ::readdir(dir)) {

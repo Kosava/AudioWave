@@ -18,6 +18,10 @@ NativeAudioEngine::NativeAudioEngine(const NativeEngineOptions& options) {
     config.backend = utf8(options.backend);
     config.device = utf8(options.device);
     config.buffer_ms = options.bufferMs;
+    config.output_rate = options.outputRate;
+    config.period_ms = options.periodMs;
+    config.direct = options.direct;
+    config.alsa_hw = utf8(options.alsaHw);
     config.reconnect_attempts = options.reconnectAttempts;
     config.reconnect_delay_ms = options.reconnectDelayMs;
     config.http_retry_max_s = options.httpRetryMaxS;

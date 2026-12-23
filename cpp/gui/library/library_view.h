@@ -178,6 +178,7 @@ signals:
     void playNextRequested(const aw::TrackList& tracks);
     void addRequested(const aw::TrackList& tracks);
     void newPlaylistRequested(const QString& name, const aw::TrackList& tracks);
+    void editTagsRequested(const aw::TrackList& tracks);
     void showInFolderRequested(const QString& path);
     void addFolderRequested();
     void foldersRequested();
@@ -198,6 +199,8 @@ private:
     LibraryService* library_;
     CoverLoader* covers_;
     LibrarySettings* settings_;
+    QList<int> sortedAlbums_;
+    QString cachedSort_;
     CatalogPtr catalog_;
     QString mode_ = QStringLiteral("albums");
     GroupListModel* groupModel_;

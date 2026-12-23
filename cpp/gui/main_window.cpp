@@ -1,3 +1,4 @@
+#include "dialogs/audio_studio.h"
 // cpp/gui/main_window.cpp
 #include "main_window.h"
 
@@ -12,6 +13,9 @@
 #include <QDragEnterEvent>
 #include <QFileInfo>
 #include <QHeaderView>
+#include <QGraphicsOpacityEffect>
+#include <QPropertyAnimation>
+#include <QStyle>
 #include <QInputDialog>
 #include <QItemSelectionModel>
 #include <QLoggingCategory>
@@ -29,8 +33,12 @@
 #include "dialogs/preferences_dialog.h"
 #include "dialogs/shortcuts_dialog.h"
 #include "dialogs/track_info_dialog.h"
+#include "dialogs/tag_editor.h"
 #include "library/tag_data.h"
+#include "library/home_view.h"
 #include "player/track_text.h"
+#include "player/radio_tools.h"
+#include "player/music_services.h"
 #include "playlist/availability.h"
 #include "playlist/serializers/io.h"
 #include "settings/paths.h"
@@ -144,6 +152,11 @@ MainWindow::MainWindow(const MainWindowServices& services, QWidget* parent)
     if (library_ != nullptr) {
         libraryView = new LibraryView(library_, services.libraryCovers, &config_->library, centralStack);
         centralStack->addWidget(libraryView);
+        libraryCovers_ = services.libraryCovers;
+        connect(libraryView, &LibraryView::editTagsRequested, this, &MainWindow::editSelectedTags);
+        const auto dataDir = QFileInfo(session_->directory()).absoluteDir();
+        home_ = new HomeView(dataDir.filePath(QStringLiteral("listening.json")), centralStack, services.libraryCovers);
+        centralStack->addWidget(home_);
         connect(libraryView, &LibraryView::playRequested, this, &MainWindow::playFromLibrary);
         connect(libraryView, &LibraryView::playNextRequested, this, &MainWindow::playNextFromLibrary);
         connect(libraryView, &LibraryView::addRequested, this, &MainWindow::addFromLibrary);
@@ -155,6 +168,17 @@ MainWindow::MainWindow(const MainWindowServices& services, QWidget* parent)
         connect(libraryView, &LibraryView::foldersRequested, this, [this] { showPreferences(QStringLiteral("library")); });
     }
     layout->addWidget(centralStack, 1);
+    connect(centralStack, &QStackedWidget::currentChanged, this, [this] {
+        if (!isVisible() || !style()->styleHint(QStyle::SH_Widget_Animate)) return;
+        auto* fade = new QGraphicsOpacityEffect(centralStack);
+        centralStack->setGraphicsEffect(fade);
+        auto* animation = new QPropertyAnimation(fade, "opacity", fade);
+        animation->setDuration(145);
+        animation->setStartValue(0.56);
+        animation->setEndValue(1.0);
+        connect(animation, &QPropertyAnimation::finished, fade, &QObject::deleteLater);
+        animation->start();
+    });
     setCentralWidget(central);
 
     upNext = new UpNextPanel(player_, this);
@@ -341,6 +365,29 @@ void MainWindow::buildMenus() {
     for (QAction* a : {actRemoveDuplicates, actRemoveMissing, actClear, actRename}) edit->addAction(a);
     edit->addSeparator();
     edit->addAction(actTrackInfo);
+    actEditTags = edit->addAction(QStringLiteral("Edit Tags…"));
+    actEditTags->setShortcut(QKeySequence(QStringLiteral("Alt+T")));
+    connect(actEditTags, &QAction::triggered, this, [this] {
+        if (centralStack->currentWidget() != area) {
+            dialogs_.warning(this, QStringLiteral("Tag Editor"), QStringLiteral("Select playlist tracks or right-click a library album or track."));
+            return;
+        }
+        TrackList tracks;
+        for (int id : view()->selectedEntryIds()) tracks.append(playlist()->entry(id).track);
+        if (tracks.isEmpty()) {
+            const auto id = view()->currentEntryId();
+            if (id && playlist()->contains(*id)) tracks.append(playlist()->entry(*id).track);
+        }
+        editSelectedTags(tracks);
+    });
+    edit->addAction(QStringLiteral("Find Duplicate Files…"), this, [this] {
+        QStringList paths;
+        if (library_ && library_->catalog())
+            for (const auto& track : library_->catalog()->tracks()) paths.append(track.path);
+        for (const auto& entry : playlist()->entries())
+            if (!entry.track->isStream()) paths.append(entry.track->uri);
+        showDuplicates(this, paths);
+    });
     edit->addSeparator();
     edit->addAction(actPreferences);
 
@@ -372,8 +419,76 @@ void MainWindow::buildMenus() {
     deviceMenu = playback->addMenu(QStringLiteral("Output &Device"));
     connect(deviceMenu, &QMenu::aboutToShow, this, &MainWindow::populateDeviceMenu);
 
+    auto* services = new MusicServices(player_, playerBar, this);
+    connect(services, &MusicServices::authorizationRequested, services, [](const QUrl& url) { QDesktopServices::openUrl(url); });
+    playback->addAction(QStringLiteral("Music Services…"), services, [services] {
+        services->show();
+        services->raise();
+        services->activateWindow();
+    });
+    auto* radioMenu = playback->addMenu(QStringLiteral("Internet Radio"));
+    installRadioTools(this, radioMenu, controller_, QFileInfo(session_->directory()).absoluteDir().filePath(QStringLiteral("radio-history.json")));
     QMenu* viewMenu = bar->addMenu(QStringLiteral("&View"));
     if (libraryView) {
+        auto* home = home_;
+        auto* heart = playerBar->favoriteButton;
+        heart->show();
+        const auto syncHeart = [this, heart] {
+            const auto now = player_->current();
+            const bool marked = now && home_->data()->stats(now->second.track->uri).favorite;
+            heart->setEnabled(now.has_value());
+            heart->setText(marked ? QStringLiteral("♥") : QStringLiteral("♡"));
+            heart->setToolTip(marked ? QStringLiteral("Remove from Favorites") : QStringLiteral("Add to Favorites"));
+            heart->setAccessibleName(heart->toolTip());
+        };
+        syncHeart();
+        connect(player_, &PlaylistPlayer::currentEntryChanged, this, syncHeart);
+        connect(home, &HomeView::listeningChanged, this, [this, syncHeart] {
+            syncHeart();
+            view()->viewport()->update();
+        });
+        connect(heart, &QToolButton::clicked, this, [this] {
+            const auto now = player_->current();
+            if (!now) return;
+            const auto track = now->second.track;
+            const auto stats = home_->data()->stats(track->uri);
+            home_->markTrack(*track, !stats.favorite, stats.rating);
+        });
+        connect(view(), &PlaylistView::ratingRequested, this, [this](int id, int stars) {
+            if (!playlist()->contains(id)) return;
+            const auto track = playlist()->entry(id).track;
+            const auto stats = home_->data()->stats(track->uri);
+            home_->markTrack(*track, stats.favorite, stars);
+        });
+        centralStack->addWidget(home);
+        connect(controller_, &PlaybackController::trackChanged, home, [this, home](const EngineTrackInfo& info) {
+            const auto now = player_->current();
+            if (now && now->second.track->uri == info.uri) home->record(*now->second.track);
+        });
+        connect(home, &HomeView::playRequested, this, &MainWindow::playFromLibrary);
+        connect(home, &HomeView::albumRequested, this, [this](const TrackPtr& track) {
+            const auto catalog = library_->catalog();
+            const int album = catalog && !track->isStream() ? catalog->albumOf(track->uri) : -1;
+            if (album >= 0) playFromLibrary(libraryView->tracksOf({album}));
+            else playFromLibrary({track});
+        });
+        connect(home, &HomeView::backRequested, this, [this] { showLibrary(false); });
+        auto* showHome = viewMenu->addAction(QStringLiteral("&Home"));
+        showHome->setShortcut(QKeySequence(QStringLiteral("Alt+Home")));
+        addAction(showHome);
+        connect(showHome, &QAction::triggered, this, [this, home] {
+            showLibrary(false);
+            home->openHome();
+            centralStack->setCurrentWidget(home);
+        });
+        auto* history = viewMenu->addAction(QStringLiteral("Listening &History"));
+        history->setShortcut(QKeySequence(QStringLiteral("Ctrl+H")));
+        addAction(history);
+        connect(history, &QAction::triggered, this, [this, home] {
+            showLibrary(false);
+            home->openHistory();
+            centralStack->setCurrentWidget(home);
+        });
         actLibrary = viewMenu->addAction(icon(QStringLiteral("library")), QStringLiteral("&Library"));
         actionIcons_.append({actLibrary, QStringLiteral("library")});
         actLibrary->setObjectName(QStringLiteral("actLibrary"));
@@ -388,6 +503,11 @@ void MainWindow::buildMenus() {
     viewMenu->addAction(actShowPlaying);
     viewMenu->addAction(actSearch);
     viewMenu->addAction(actEqualizer);
+    auto* studio = new AudioStudio(controller_, &config_->playback, QFileInfo(session_->directory()).absoluteDir().filePath(QStringLiteral("dsp.ini")), this);
+    auto* audioAction = viewMenu->addAction(QStringLiteral("Audio Studio…"));
+    audioAction->setShortcut(QKeySequence(QStringLiteral("Ctrl+Shift+A")));
+    addAction(audioAction);
+    connect(audioAction, &QAction::triggered, studio, [studio] { studio->show(); studio->raise(); studio->activateWindow(); });
     viewMenu->addSeparator();
     actTray = viewMenu->addAction(QStringLiteral("Show &Tray Icon"));
     actTray->setCheckable(true);
@@ -502,6 +622,7 @@ void MainWindow::connectSignals() {
 // ======================================================================
 
 void MainWindow::onActivePlaylist(const PlaylistPtr& active) {
+    if (home_) area->modelFor(active)->setListening(home_->data());
     disconnect(unwatch_);
     watched_ = active;
     std::weak_ptr<Playlist> weak = active;
@@ -1123,7 +1244,24 @@ void MainWindow::showContextMenu(const QPoint& pos) {
     menu.addAction(actMoveUp);
     menu.addAction(actMoveDown);
     menu.addSeparator();
+    const auto hit = view()->indexAt(pos);
+    const auto id = hit.isValid() ? std::optional<int>(hit.data(kEntryIdRole).toInt()) : view()->currentEntryId();
+    if (home_ && id && playlist()->contains(*id)) {
+        const auto track = playlist()->entry(*id).track;
+        const auto stats = home_->data()->stats(track->uri);
+        menu.addAction(stats.favorite ? QStringLiteral("♥ Remove from Favorites") : QStringLiteral("♡ Add to Favorites"),
+                       this, [this, track, stats] { home_->markTrack(*track, !stats.favorite, stats.rating); });
+        auto* rate = menu.addMenu(QStringLiteral("Rating"));
+        for (int stars = 5; stars >= 0; --stars) {
+            auto* action = rate->addAction(stars ? QString(stars, u'★') : QStringLiteral("Unrated"), this,
+                [this, track, stats, stars] { home_->markTrack(*track, stats.favorite, stars); });
+            action->setCheckable(true);
+            action->setChecked(stars == stats.rating);
+        }
+        menu.addSeparator();
+    }
     menu.addAction(actTrackInfo);
+    menu.addAction(actEditTags);
     menu.addAction(actShowInFolder);
     menu.addSeparator();
     menu.addAction(actSelectAll);
@@ -1455,6 +1593,41 @@ void MainWindow::showWindow() {
     show();
     raise();
     activateWindow();
+}
+
+void MainWindow::editSelectedTags(const TrackList& tracks) {
+    QStringList paths;
+    QSet<QString> seen;
+    for (const auto& track : tracks) {
+        if (track->isStream() || seen.contains(track->uri)) continue;
+        seen.insert(track->uri);
+        paths.append(track->uri);
+    }
+    if (paths.isEmpty()) {
+        dialogs_.warning(this, QStringLiteral("Tag Editor"), QStringLiteral("Select one or more local audio files."));
+        return;
+    }
+    const auto changes = editAudioFiles(this, paths);
+    if (changes.isEmpty()) return;
+    TrackList updated;
+    for (const auto& p : manager_->playlists()) {
+        for (const auto& entry : p->entries()) {
+            const auto& track = entry.track;
+            const auto found = changes.constFind(track->uri);
+            if (found == changes.cend()) continue;
+            auto replacement = Track::fromUri(track->uri);
+            applyTags(*replacement, *found);
+            *track = *replacement;
+            updated.append(track);
+        }
+    }
+    area->refreshAll(updated);
+    for (auto it = changes.cbegin(); it != changes.cend(); ++it) {
+        if (covers_) covers_->invalidate(it.key());
+        if (libraryCovers_ && libraryCovers_ != covers_) libraryCovers_->invalidate(it.key());
+    }
+    if (library_) library_->rescan();
+    statusBar()->showMessage(QStringLiteral("Updated %1 files").arg(changes.size()), 5000);
 }
 
 void MainWindow::showTrackInfo(std::optional<int> entryId) {

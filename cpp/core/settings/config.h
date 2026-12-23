@@ -23,6 +23,11 @@ struct PlaybackSettings {
     QString outputDevice;         // prazno = podrazumevani uređaj sistema
     bool shuffle = false;
     QString repeat = QStringLiteral("off");   // off | track | playlist
+    int outputRate = 0;
+    int periodMs = 0;
+    int bufferMs = 500;
+    bool direct = false;
+    QString alsaHw = QStringLiteral("hw:0,0");
     int volumeStep = 5;           // % po Ctrl+↑/↓ i zubu točkića iznad tray ikone
     int seekStep = 5;             // sekundi po ←/→
     bool operator==(const PlaybackSettings&) const = default;

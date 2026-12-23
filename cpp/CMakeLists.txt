@@ -63,12 +63,14 @@ if(AUDIOWAVE_BUILD_CORE)
         core/session/session_store.cpp
         core/library/folder_scan.cpp
         core/library/library_catalog.cpp
+        core/library/listening.cpp
         core/library/library_database.cpp
         core/library/library_service.cpp
         core/library/library_search.cpp
         core/library/metadata_service.cpp
         core/library/scan_job.cpp
         core/library/tag_data.cpp
+        core/library/tag_edit.cpp
     )
     target_include_directories(aw_core PUBLIC core)
     target_link_libraries(aw_core

@@ -2,7 +2,8 @@
 #include "lyrics/lyrics_store.h"
 
 #include <algorithm>
-#include <cstdio>
+#include <QSaveFile>
+#include <QTemporaryFile>
 #include <stdexcept>
 
 #include <QCryptographicHash>
@@ -18,27 +19,6 @@
 Q_LOGGING_CATEGORY(lcLyricsStore, "audiowave.plugin.lyrics")
 
 namespace aw::builtin {
-
-namespace {
-
-// Upis preko privremenog fajla i rename (ceo fajl ili ništa).
-bool writeAtomically(const QString& target, const QString& temporary, const QByteArray& data, QString* error) {
-    QFile file(temporary);
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(data) != data.size()) {
-        if (error != nullptr) *error = file.errorString();
-        file.remove();
-        return false;
-    }
-    file.close();
-    if (std::rename(QFile::encodeName(temporary).constData(), QFile::encodeName(target).constData()) != 0) {
-        if (error != nullptr) *error = QStringLiteral("cannot rename %1").arg(QFileInfo(temporary).fileName());
-        QFile::remove(temporary);
-        return false;
-    }
-    return true;
-}
-
-}  // namespace
 
 QString localSongPath(const QString& uri) {
     if (uri.startsWith(QStringLiteral("file://"))) return QUrl(uri).toLocalFile();
@@ -74,9 +54,15 @@ QString writeSidecar(const QString& song, const Lyrics& lyrics) {
     const QString target = sidecarPath(song, QStringLiteral(".lrc"));
     const QFileInfo info(target);
     if (info.exists()) throw std::runtime_error((info.fileName() + QStringLiteral(" already exists")).toStdString());
-    QString error;
-    const QString temporary = info.dir().filePath(u'.' + info.fileName() + QStringLiteral(".tmp"));
-    if (!writeAtomically(target, temporary, lyrics.toLrc().toUtf8(), &error)) throw std::runtime_error(error.toStdString());
+    QTemporaryFile file(info.dir().filePath(QStringLiteral(".lyrics-XXXXXX")));
+    const QByteArray data = lyrics.toLrc().toUtf8();
+    if (!file.open() || file.write(data) != data.size() || !file.flush()) {
+        throw std::runtime_error(file.errorString().toStdString());
+    }
+    file.close();
+    // rename odbija postojeći cilj čak i ako je nastao tokom upisa.
+    if (!file.rename(target)) throw std::runtime_error(file.errorString().toStdString());
+    file.setAutoRemove(false);
     return target;
 }
 
@@ -122,10 +108,10 @@ void LyricsCache::put(const QString& key, const std::optional<Lyrics>& lyrics) {
         return;
     }
     const QString target = fileFor(key);
-    QString error;
-    if (!writeAtomically(target, target.chopped(5) + QStringLiteral(".tmp"), QJsonDocument(entry).toJson(QJsonDocument::Compact),
-                         &error)) {
-        qCWarning(lcLyricsStore, "cannot write lyrics cache: %s", qUtf8Printable(error));
+    QSaveFile file(target);
+    const QByteArray data = QJsonDocument(entry).toJson(QJsonDocument::Compact);
+    if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+        qCWarning(lcLyricsStore, "cannot write lyrics cache: %s", qUtf8Printable(file.errorString()));
         return;
     }
     prune();

@@ -94,6 +94,9 @@ struct Engine::Impl {
     std::atomic<float> stereo_width{1.0f};
     float cb_width = 1.0f;  // callback-only
     PeakMeter meter;
+    Equalizer parametric;
+    FrameRing analyzer{16384, kChannels};
+    std::atomic_bool analyzing{false};
 
     // ---- settings: written by control threads, copied by the worker ----
     mutable std::mutex smtx;
@@ -112,6 +115,9 @@ struct Engine::Impl {
     bool device_idle_stopped = false;   // worker-owned: stopped by idle logic, restart on demand
     std::chrono::steady_clock::time_point audible_at = std::chrono::steady_clock::now();
     int out_rate = 48000;
+    std::unique_ptr<FrameRing> capture;
+    std::atomic<std::uint64_t> audible_id{0}, capture_id{0};
+    std::atomic_bool overrun{false};
     std::string current_device_name;
     std::string backend;
 
@@ -229,6 +235,7 @@ struct Engine::Impl {
     std::int64_t position_ms() const;
     std::unique_ptr<Decoder> make_decoder() const {
         auto d = std::make_unique<Decoder>(out_rate, kChannels);
+        d->require_pcm16(cfg.direct);
         d->set_http_retry_max_s(cfg.http_retry_max_s);
         return d;
     }
@@ -248,6 +255,13 @@ Engine::Impl::Impl(EngineConfig c) : cfg(std::move(c)) {
     if (cfg.backend == "null") {
         ma_backend b = ma_backend_null;
         r = ma_context_init(&b, 1, nullptr, &context);
+    } else if (cfg.direct) {
+#ifdef _WIN32
+        ma_backend b = ma_backend_wasapi;
+#else
+        ma_backend b = ma_backend_alsa;
+#endif
+        r = ma_context_init(&b, 1, nullptr, &context);
     } else if (cfg.backend.empty() || cfg.backend == "auto") {
         r = ma_context_init(nullptr, 0, nullptr, &context);
     } else {
@@ -260,8 +274,8 @@ Engine::Impl::Impl(EngineConfig c) : cfg(std::move(c)) {
     backend = ma_get_backend_name(context.backend);
 
     std::string err;
-    bool ok = init_device_locked(cfg.device, 0, err);
-    if (!ok && !cfg.device.empty()) ok = init_device_locked("", 0, err);
+    bool ok = init_device_locked(cfg.device, cfg.output_rate, err);
+    if (!ok && !cfg.direct && !cfg.device.empty()) ok = init_device_locked("", cfg.output_rate, err);
     if (!ok) {
         ma_context_uninit(&context);
         context_ok = false;
@@ -286,7 +300,13 @@ Engine::Impl::Impl(EngineConfig c) : cfg(std::move(c)) {
 
 bool Engine::Impl::init_device_locked(const std::string& name, int sample_rate, std::string& err) {
     ma_device_config dc = ma_device_config_init(ma_device_type_playback);
-    dc.playback.format = ma_format_f32;
+    dc.playback.format = cfg.direct ? ma_format_s16 : ma_format_f32;
+    if (cfg.period_ms > 0) dc.periodSizeInMilliseconds = std::clamp(cfg.period_ms, 5, 100);
+    if (cfg.direct) {
+        dc.playback.shareMode = ma_share_mode_exclusive;
+        dc.alsa.noAutoResample = dc.alsa.noAutoChannels = dc.alsa.noAutoFormat = MA_TRUE;
+        dc.wasapi.noAutoConvertSRC = MA_TRUE;
+    }
     dc.playback.channels = kChannels;
     dc.sampleRate = static_cast<ma_uint32>(sample_rate);  // 0 = device native
     dc.dataCallback = &Impl::data_callback;
@@ -294,7 +314,14 @@ bool Engine::Impl::init_device_locked(const std::string& name, int sample_rate, 
 
     ma_device_id id{};
     bool have_id = false;
-    if (!name.empty()) {
+    if (cfg.direct && context.backend == ma_backend_alsa) {
+        if (!cfg.alsa_hw.starts_with("hw:") || cfg.alsa_hw.size() >= sizeof(id.alsa)) {
+            err = "Expected ALSA hardware ID, e.g. hw:0,0";
+            return false;
+        }
+        std::memcpy(id.alsa, cfg.alsa_hw.c_str(), cfg.alsa_hw.size() + 1);
+        dc.playback.pDeviceID = &id;
+    } else if (!name.empty()) {
         ma_device_info* infos = nullptr;
         ma_uint32 count = 0;
         if (ma_context_get_devices(&context, &infos, &count, nullptr, nullptr) == MA_SUCCESS) {
@@ -318,8 +345,16 @@ bool Engine::Impl::init_device_locked(const std::string& name, int sample_rate, 
         err = ma_result_description(r);
         return false;
     }
+    if (cfg.direct && (device.playback.internalFormat != ma_format_s16 || device.playback.internalChannels != 2 ||
+                       device.playback.internalSampleRate != device.sampleRate ||
+                       (sample_rate && device.sampleRate != static_cast<ma_uint32>(sample_rate)))) {
+        ma_device_uninit(&device);
+        err = "Device cannot deliver the selected direct 16-bit stereo format";
+        return false;
+    }
     device_ok = true;
     out_rate = static_cast<int>(device.sampleRate);
+    parametric.set_sample_rate(out_rate);
     eq.set_sample_rate(out_rate);
     current_device_name = device.playback.name;
     return true;
@@ -346,7 +381,17 @@ void Engine::Impl::shutdown() {
 // ======================================================================
 
 void Engine::Impl::data_callback(ma_device* dev, void* out, const void*, ma_uint32 frames) {
-    static_cast<Impl*>(dev->pUserData)->render(static_cast<float*>(out), frames);
+    auto* self = static_cast<Impl*>(dev->pUserData);
+    if (!self->cfg.direct) return self->render(static_cast<float*>(out), frames);
+    auto* samples = static_cast<std::int16_t*>(out);
+    float buffer[1024];
+    while (frames) {
+        const auto n = std::min<ma_uint32>(frames, 512);
+        self->render(buffer, n);
+        for (ma_uint32 i = 0; i < 2 * n; ++i) samples[i] = pcm16_sample(buffer[i]);
+        samples += n * 2;
+        frames -= n;
+    }
 }
 
 void Engine::Impl::render(float* out, ma_uint32 frames) noexcept {
@@ -362,7 +407,7 @@ void Engine::Impl::render(float* out, ma_uint32 frames) noexcept {
                              ? volume.load(std::memory_order_relaxed)
                              : 0.0f;
 
-    if (!play && cb_gain <= 1e-4f) {
+    if (!play && (cfg.direct || cb_gain <= 1e-4f)) {
         std::memset(out, 0, sizeof(float) * frames * kChannels);
         cb_gain = 0.0f;
         observed_gain.store(0.0f, std::memory_order_relaxed);
@@ -370,18 +415,26 @@ void Engine::Impl::render(float* out, ma_uint32 frames) noexcept {
     }
 
     const std::size_t got = ring->read(out, frames);
+    const auto recording = capture_id.load(std::memory_order_acquire);
+    if (got && recording && recording == audible_id.load(std::memory_order_acquire)) {
+        if (capture->write(out, got) != got) overrun.store(true, std::memory_order_release);
+    }
     consumed_total.store(consumed_total.load(std::memory_order_relaxed) + got, std::memory_order_release);
     if (got < frames) {
         std::memset(out + got * kChannels, 0, sizeof(float) * (frames - got) * kChannels);
     }
-    eq.process(out, frames);
-    const float width = stereo_width.load(std::memory_order_relaxed);
-    apply_stereo_width(out, frames, cb_width, width);
-    cb_width = width;
+    if (!cfg.direct) {
+        eq.process(out, frames);
+        parametric.process(out, frames);
+        const float width = stereo_width.load(std::memory_order_relaxed);
+        apply_stereo_width(out, frames, cb_width, width);
+        cb_width = width;
+    }
+    if (analyzing.load(std::memory_order_relaxed)) analyzer.write(out, frames);
     meter.measure(out, frames);
 
     // Linear gain ramp across the period avoids zipper noise and clicks.
-    const float g0 = cb_gain;
+    const float g0 = cfg.direct ? target : cb_gain;
     const float step = (target - g0) / static_cast<float>(frames);
     for (ma_uint32 i = 0; i < frames; ++i) {
         const float g = g0 + step * static_cast<float>(i + 1);
@@ -434,6 +487,7 @@ void Engine::Impl::begin_track(std::uint64_t id, const std::string& uri, std::in
                                std::uint64_t start) {
     {
         std::lock_guard lk(pmtx);
+        audible_id.store(id, std::memory_order_release);
         has_track = true;
         base_ms = 0;
         track_start = start;
@@ -515,6 +569,7 @@ void Engine::Impl::idle_device() {
 }
 
 void Engine::Impl::close_track() {
+    audible_id.store(0, std::memory_order_release);
     fade_out();
     playing.store(false);
     dec.reset();
@@ -701,6 +756,10 @@ void Engine::Impl::do_clear_next() {
 }
 
 void Engine::Impl::do_set_device(const std::string& name) {
+    if (cfg.direct) {
+        emit(EventType::Error, 0, 0, "Changing a direct device requires restart");
+        return;
+    }
     std::string err;
     std::string fatal;
     {
@@ -904,8 +963,8 @@ void Engine::Impl::refresh_settings() {
     seen_settings = version;
     {
         std::lock_guard lk(smtx);
-        rg = rg_settings;
-        xf = xf_settings;
+        rg = cfg.direct ? ReplayGainSettings{} : rg_settings;
+        xf = cfg.direct ? CrossfadeSettings{} : xf_settings;
     }
     if (!dec) return;
     const AppliedGain gain = gain_for(*dec);
@@ -1106,7 +1165,34 @@ std::string Engine::device_name() const {
 }
 
 std::string Engine::backend_name() const { return impl_->backend; }
-int Engine::sample_rate() const { return impl_->out_rate; }
+int Engine::start_capture(std::uint64_t request) {
+    if (!request || request != impl_->audible_id.load() || impl_->capture_id.load()) return 0;
+    const int rate = sample_rate();
+    if (!impl_->capture) impl_->capture = std::make_unique<FrameRing>(rate * 4, kChannels);
+    impl_->capture->consumer_discard_all();
+    impl_->overrun.store(false);
+    impl_->capture_id.store(request, std::memory_order_release);
+    return rate;
+}
+
+void Engine::stop_capture() { impl_->capture_id.store(0, std::memory_order_release); }
+std::size_t Engine::read_capture(float* dst, std::size_t frames) {
+    return impl_->capture ? impl_->capture->read(dst, frames) : 0;
+}
+bool Engine::capture_overflow() const { return impl_->overrun.load(); }
+
+bool Engine::direct_output() const { return impl_->cfg.direct; }
+void Engine::set_parametric(const EqSettings& settings) { impl_->parametric.set(settings); }
+void Engine::enable_analyzer(bool enabled) {
+    if (enabled) impl_->analyzer.consumer_discard_all();
+    impl_->analyzing.store(enabled, std::memory_order_relaxed);
+}
+std::size_t Engine::read_analyzer(float* dst, std::size_t frames) { return impl_->analyzer.read(dst, frames); }
+
+int Engine::sample_rate() const {
+    std::lock_guard lk(impl_->dev_mtx);
+    return impl_->out_rate;
+}
 
 void Engine::set_equalizer(const EqSettings& settings) { impl_->eq.set(settings); }
 

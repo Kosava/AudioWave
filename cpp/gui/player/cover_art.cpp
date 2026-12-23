@@ -87,8 +87,16 @@ std::optional<QImage> CoverLoader::cached(const QString& uri) const {
     return *it;
 }
 
+void CoverLoader::invalidate(const QString& uri) {
+    cache_.remove(uri);
+    order_.removeOne(uri);
+    if (pending_.contains(uri)) stale_.insert(uri);
+    else request(uri);
+}
+
 void CoverLoader::onLoaded(const QString& uri, const QImage& image) {
     pending_.remove(uri);
+    if (stale_.remove(uri)) { request(uri); return; }
     cache_.insert(uri, image);
     order_.removeOne(uri);
     order_.append(uri);

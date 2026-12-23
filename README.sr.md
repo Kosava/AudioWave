@@ -1,5 +1,7 @@
 # AudioWave
 
+**0.8.0 · Verzija za testiranje na grani main** — Audio Studio otvaraš prečicom **Ctrl+Shift+A**. Prošle su sve 24 dostupne grupe Linux testova. Ostaju zasebni Catch2 testovi, fizički DAC i reprodukcija na Windowsu. Pogledaj [listu provera i plan razvoja](TODO.md).
+
 **Modularni desktop audio plejer inspirisan Winampom i AIMP-om**, za Linux (X11 i Wayland) i Windows 10/11: plejliste u tabovima, biblioteka albuma, internet radio sa preko 50 000 stanica, ekvilajzer, gapless i crossfade, tekstovi pesama, teme i pluginovi.
 
 Ceo program je u C++20 i Qt6 (Qt Widgets): audio engine (miniaudio za izlaz, FFmpeg za dekodiranje), TagLib za tagove, SQLite za keš, QtDBus za tray, MPRIS i obaveštenja.
@@ -11,6 +13,38 @@ Ceo program je u C++20 i Qt6 (Qt Widgets): audio engine (miniaudio za izlaz, FFm
 ![AudioWave — tema Midnight, Radio Finder i stanica koja svira](docs/screenshots/main-midnight.png)
 
 ## Mogućnosti
+
+**Audio Studio (0.8.0)**
+
+Otvori **View → Audio Studio** prečicom **Ctrl+Shift+A**. Izaberi spektar, VU metre, talasni oblik ili prikaz stereo faze. Parametarski ekvilajzer ima deset opsega i radi nezavisno od grafičkog. U profil možeš sačuvati frekvencije, pojačanja, Q i pretpojačanje.
+
+Podešavanja izlaza važe od sledećeg pokretanja. Ekskluzivni PCM16 koristi ALSA uređaj (na primer `hw:0,0`) ili WASAPI. Potreban je 16-bitni stereo PCM ili FLAC iste frekvencije uzorkovanja kao uređaj. DSP se zaobilazi. Za neizmenjene uzorke zvuk mora biti uključen i jačina na 100%. Prvo proveri jačinu na pojačalu. Plejer ne kontroliše dodatnu obradu u uređaju.
+
+**Radio i mrežni servisi (0.7.0)**
+- Pusti stanicu pa izaberi Playback → Internet Radio → Record radio i odredi folder. Dugme REC u statusnoj traci završava snimanje. Promena stanice i zaustavljanje reprodukcije takođe završavaju snimak.
+- Snimak je stereo PCM WAV, 16 bita, na frekvenciji izlaznog uređaja (oko 690 MB po satu na 48 kHz). Jačina, mute i ekvilajzer ne utiču na snimak. Novi fajl se pravi na približno 2 GB. Postojeći snimci se ne prepisuju.
+- Split recording by song (ICY) otvara novi fajl kada stanica promeni naslov. Najave i reklame mogu biti deo snimka. Tačnost zavisi od vremena slanja naslova. Ako stanica ne šalje naslove, snimanje se nastavlja u istom fajlu.
+- Playback → Internet Radio → Radio history prikazuje do 1.000 poslednjih ICY naslova sa stanicom i vremenom. Lokalnu evidenciju u `radio-history.json` možeš pretražiti i obrisati.
+- Radio Finder → ⋯ uvozi i izvozi AudioWave JSON omiljenih stanica. Uvoz preskače duplikate po adresi ili identifikatoru.
+- Playback → Music Services uključuje opcione servise za tekuću sesiju. Za [Last.fm](https://www.last.fm/api/account/create) unesi API key i Shared secret svoje aplikacije, odobri pristup u pregledaču i klikni Finish sign-in. Za [ListenBrainz](https://listenbrainz.org/settings/) unesi korisnički token i uključi Submit listens. Disconnect services uklanja pristupne podatke iz interfejsa. AudioWave ih ne čuva na disku.
+- Šalju se izvođač, naziv, album kada postoji i vreme početka. Za pesme duže od 30 sekundi prag je pola pesme ili 4 minuta, šta pre nastupi. Za radio je potrebno 4 minuta istog naslova u obliku „Izvođač - Pesma“. Neuspešna slanja se ne čuvaju za kasnije.
+- Opciona pretraga omota šalje izvođača i naslov servisu MusicBrainz i traži omot izdanja preko Cover Art Archive. Slika se prikazuje na plejeru bez izmene audio-fajla.
+
+**Uređivanje kolekcije (0.6.0)**
+- Označi lokalne fajlove u plejlisti i pritisni Alt+T ili desnim klikom na album ili pesmu u biblioteci izaberi Edit Tags. Promene se upisuju u audio-fajlove. Kod grupnog uređivanja važe za sve prikazane putanje. Samo označena polja se menjaju. Prazno označeno polje briše vrednost.
+- Choose cover dodaje ili menja prednji omot (JPEG ili PNG do 16 MiB i 32 megapiksela, TagLib 2). Podrška zavisi od formata. Provereni su MP3 i FLAC.
+- Za pojedinačnu pesmu, Search MusicBrainz šalje naslov i izvođača servisu [MusicBrainz](https://musicbrainz.org/). Izaberi izdanje, proveri predložene podatke i klikni Save. Pretraga se pokreće samo na zahtev.
+- Svaki fajl se obrađuje zasebno. AudioWave koristi radnu kopiju, čuva original u skrivenom podfolderu `.audiowave-backups` uz pesmu i proverava kopiju pre zamene. Obezbedi prostor za pune kopije. Restore backup vraća prethodnu verziju ako se ime i sadržaj fajla podudaraju sa sačuvanom izmenom. Prekid grupne izmene ostavlja završene fajlove izmenjene. Kopije se ne brišu automatski.
+- Edit → Find Duplicate Files poredi fajlove u biblioteci i aktivnoj plejlisti po veličini i SHA-256. Različiti tagovi ili enkodiranje daju različite rezultate. Dvoklik otvara folder, nema automatskog brisanja.
+- Biblioteka prati promene u folderima i podfolderima. Dodatno skeniranje na pet minuta pokriva izmene unutar postojećih fajlova i propuste sistemskog praćenja.
+
+**Slušanje i ocene (0.5.1)**
+- View → Home (Alt+Home) prikazuje do 24 nedavna albuma i stanice sa omotima. Dvoklik pušta album iz biblioteke, stanicu ili pojedinačnu pesmu ako album nije u biblioteci.
+- Srce na plejeru dodaje trenutnu pesmu u Favorites ili je uklanja. Desni klik na pesmu u listi otvara komande za omiljene i ocenjivanje. Unrated uklanja ocenu.
+- U tabelarnom prikazu desnim klikom na zaglavlje uključi Rating, Plays i Last played. Klik na zvezdicu upisuje ocenu.
+- View → Listening History (Ctrl+H) pretražuje poslednjih 1.000 početaka reprodukcije. Remove briše samo izabrano puštanje. Brojači i datumi prate preostalu istoriju.
+- Smart Playlists prikazuje pesme sa 4–5 zvezdica, 50 najčešće puštanih stavki ili nedavne radio-stanice. Dugme + New pravi listu po nazivu, izvođaču ili albumu, minimalnoj oceni, broju puštanja, izvoru i omiljenim stavkama. Svi uslovi važe zajedno. Pretraga obuhvata istoriju, ocenjene i omiljene stavke. Edit i Delete menjaju i brišu korisnička pravila.
+- Podaci ostaju lokalno u `listening.json` pored `library.db`, uključujući putanje i pune adrese stanica. Clear history briše istoriju i brojače, a zadržava ocene i omiljene stavke.
 
 **Reprodukcija**
 - Svi formati koje FFmpeg poznaje: MP3, FLAC, Ogg Vorbis, Opus, AAC/M4A, ALAC, WAV, APE, WavPack, WMA…, kao i HTTP streamovi.
@@ -55,7 +89,7 @@ Ceo program je u C++20 i Qt6 (Qt Widgets): audio engine (miniaudio za izlaz, FFm
 - **Sopstvene teme** su JSON fajlovi i mogu da naslede ugrađenu, a **Theme Creator** ih pravi bez pisanja JSON-a: izmene se vide uživo u celom prozoru, a provera čitljivosti javlja (i ume da popravi) tekst koji se teško čita.
 
 **Pluginovi** (Plugins → Plugin Manager)
-- **Rad uživo:** uključivanje i isključivanje bez restarta. Greška plugina ne obara plejer, a sopstveni pluginovi se pišu uz javni API.
+- **Rad uživo:** uključivanje i isključivanje bez restarta. Sopstveni pluginovi se pišu uz javni API. Nativni plugin radi u procesu plejera i može ga oboriti.
 - **Internet Radio Finder** (Ctrl+Shift+R): pretraga više od 50 000 stanica iz [Radio Browser](https://www.radio-browser.info) direktorijuma po imenu, zemlji, žanru i formatu, sa omiljenim stanicama, sortiranjem klikom na zaglavlje i Station Info (desni klik): podaci iz direktorijuma i šta stanica stvarno šalje. Stanice se prevlače u plejlistu ili na njen tab, sa imenom stanice.
 - **Lyrics** (Ctrl+Shift+L): tekst pesme u panelu. Sinhronizovan tekst prati muziku red po red, a klik na red premotava pesmu. Izvori: `.lrc`/`.txt` pored pesme, pa besplatna baza [LRCLIB](https://lrclib.net); radi i za internet radio. Nađen tekst se može sačuvati kao `.lrc` pored pesme.
 - **Theme Creator** (Plugins → Theme Creator…): uređivač tema, vidi gore.
@@ -149,7 +183,7 @@ Windows verzija se gradi u [MSYS2](https://www.msys2.org) (okruženje UCRT64, GC
 3. Iz Start menija otvori **MSYS2 UCRT64** (ne „MSYS2 MSYS“) i pokreni:
 
    ```bash
-   cd /c/src/audiowave-0.4.1
+   cd /c/src/audiowave-0.8.0
    bash packaging/windows/build-msys2.sh
    ```
 
@@ -256,7 +290,11 @@ Podrazumevano kontroler radi samo dok je prozor AudioWave-a aktivan, da igranje 
 | Ikone u bojama teme | `~/.cache/audiowave-next/theme-assets/` (prave se same) |
 | Soket za jednu instancu | `$XDG_RUNTIME_DIR/audiowave.sock` |
 
-Sesija čuva plejlistu u sopstvenom fajlu, nezavisno od tvog M3U8 fajla. Zato zatvaranje aplikacije nikad ne gubi izmene, a tvoj fajl se menja samo kad ga sačuvaš. Ako ima nesačuvanih izmena, to se pamti i posle restarta (oznaka • u statusnoj traci).
+Sesija čuva svaku plejlistu u zasebnom `.awpl` fajlu. Tvoj M3U8 fajl se menja samo kad ga sačuvaš. Oznaka • u statusnoj traci pokazuje nesačuvane izmene i posle restarta.
+
+**Automatski oporavak.** Ako indeks nedostaje ili je oštećen, AudioWave otvara čitljive plejliste sesije po nazivu fajla i označava ih kao izmenjene. Bez indeksa se ne mogu utvrditi prvobitni redosled tabova, trenutna pesma i veze sa spoljnim plejlistama. Sačuvaj oporavljene liste pod novim imenima. Ispravna prazna sesija ostaje prazna. Kod nepodržane verzije indeksa automatski oporavak se preskače.
+
+Pre zamene oštećenog, nepodržanog ili delimično učitanog indeksa, AudioWave ga kopira u `session-recovery-<uuid>.json`. Ako kopiranje ne uspe, čuvanje sesije se zaustavlja radi zaštite originala. Za ručni oporavak zatvori plejer, kopiraj folder sesije na drugo mesto i otvori željene `.awpl` fajlove iz kopije.
 
 Oštećen `config.json` se preimenuje u `config.json.broken-<vreme>`, a aplikacija se pokreće sa podrazumevanim vrednostima.
 

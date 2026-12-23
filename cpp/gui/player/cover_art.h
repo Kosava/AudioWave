@@ -38,6 +38,7 @@ public:
                          int cacheSize = kCoverCacheSize);
     ~CoverLoader() override;
 
+    void invalidate(const QString& uri);
     int size() const { return size_; }
     // Učitava omot; rezultat stiže signalom coverReady (odmah, ako je u kešu).
     void request(const QString& uri);
@@ -57,6 +58,7 @@ private:
     QHash<QString, QImage> cache_;
     QStringList order_;   // od najstarijeg ka najnovijem
     QSet<QString> pending_;
+    QSet<QString> stale_;
     QThreadPool pool_;
 };
 

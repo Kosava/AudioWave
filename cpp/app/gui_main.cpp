@@ -150,13 +150,31 @@ int main(int argc, char** argv) {
     NativeEngineOptions engineOptions;
     engineOptions.backend = backendName;
     engineOptions.device = config.playback.outputDevice;
+    engineOptions.outputRate = config.playback.outputRate;
+    engineOptions.periodMs = config.playback.periodMs;
+    engineOptions.bufferMs = config.playback.bufferMs;
+    engineOptions.direct = config.playback.direct && backendName != u"null";
+    engineOptions.alsaHw = config.playback.alsaHw;
     std::unique_ptr<NativeAudioEngine> engine;
     try {
         engine = std::make_unique<NativeAudioEngine>(engineOptions);
     } catch (const EngineUnavailableError& error) {
         qCCritical(lcApp, "%s", error.what());
-        QMessageBox::critical(nullptr, appName, QString::fromUtf8(error.what()));
-        return 1;
+        if (!engineOptions.direct && !engineOptions.outputRate && !engineOptions.periodMs) {
+            QMessageBox::critical(nullptr, appName, QString::fromUtf8(error.what()));
+            return 1;
+        }
+        if (QMessageBox::question(nullptr, appName, QString::fromUtf8(error.what()) +
+                QStringLiteral("\nReset advanced output settings and open the default device?")) != QMessageBox::Yes) return 1;
+        config.playback.direct = false;
+        config.playback.outputRate = config.playback.periodMs = 0;
+        config.playback.outputDevice.clear();
+        try {
+            engine = std::make_unique<NativeAudioEngine>();
+        } catch (const EngineUnavailableError& retry) {
+            QMessageBox::critical(nullptr, appName, QString::fromUtf8(retry.what()));
+            return 1;
+        }
     }
     PlaybackController controller(engine.get());
     controller.ownEngine(std::move(engine));

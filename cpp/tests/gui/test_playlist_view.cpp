@@ -125,7 +125,8 @@ private slots:
         QCOMPARE(row, (QStringList{QStringLiteral("1"), QStringLiteral("Song"), QStringLiteral("Band"),
                                    QStringLiteral("LP"), QStringLiteral("2:05"), QStringLiteral("Various"),
                                    QStringLiteral("Rock"), QStringLiteral("1999"), QStringLiteral("2.03"),
-                                   QStringLiteral("FLAC · 44.1 kHz"), QStringLiteral("Song.flac"), QStringLiteral("/m")}));
+                                   QStringLiteral("FLAC · 44.1 kHz"), QStringLiteral("Song.flac"), QStringLiteral("/m"),
+                                   QStringLiteral("☆☆☆☆☆"), QStringLiteral("0"), QString()}));
         auto at = [&model](int r, Column c, int role = Qt::DisplayRole) {
             return model.data(model.index(r, static_cast<int>(c)), role);
         };
